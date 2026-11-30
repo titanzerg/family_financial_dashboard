@@ -321,9 +321,20 @@ grant execute on function public.sheet_export(text) to anon, authenticated;
 -- RLS already returns nothing to anon; also take away the table privileges Supabase grants by default
 revoke all on all tables in schema public from anon;
 revoke all on all sequences in schema public from anon;
+-- Newer hosted Supabase projects do NOT auto-grant table privileges to anon/authenticated, so grant
+-- them explicitly (RLS still decides which rows a signed-in user sees). Start from a clean slate so a
+-- local stack (which does grant by default) ends up identical to a hosted project.
+-- No table uses a serial/identity column, so there are no sequences to grant.
+revoke all on all tables in schema public from authenticated;
+revoke all on all sequences in schema public from authenticated;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.account_groups, public.accounts, public.periods,
+  public.balances, public.allocations to authenticated;
+grant select on public.allowed_emails to authenticated;
+-- backup_tokens: nothing for anon/authenticated; only the security-definer sheet_export reads it.
 -- Objects created later (by postgres, e.g. a supabase/updates/*.sql file) start with no anon
--- privileges either; Supabase's own defaults would grant anon everything. authenticated keeps the
--- defaults: the app needs them, and RLS decides what a signed-in user sees.
+-- privileges either; Supabase's own defaults would grant anon everything. authenticated is granted
+-- explicitly above (a new table in an updates file needs its own grant to authenticated).
 -- Every new table in a supabase/updates/*.sql file MUST also `enable row level security`
 -- and get a household-member policy like the ones below. Every new function MUST also
 -- `revoke execute ... from public` (PostgreSQL's built-in PUBLIC execute cannot be removed per schema).

@@ -3,6 +3,24 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# HOSTED_SIM=1 (npm run test:db:hosted): first rebuild schema public the way a hosted project has it
+# (no default table privileges for anon/authenticated), then apply schema.sql, so the tests prove
+# schema.sql is self-sufficient. DESTROYS the local public schema data.
+if [ "${HOSTED_SIM:-}" = 1 ]; then
+  psql_pg() { docker exec -i supabase_db_family_financial_dashboard psql -U postgres -v ON_ERROR_STOP=1 "$@"; }
+  psql_pg -q <<'SQL'
+drop schema public cascade;
+create schema public;
+grant usage on schema public to anon, service_role;
+grant all on schema public to postgres;
+alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;
+alter default privileges in schema public revoke all on sequences from anon, authenticated, service_role;
+alter default privileges in schema public revoke all on functions from anon, authenticated, service_role;
+SQL
+  psql_pg -q < supabase/schema.sql
+  echo 'simulated hosted project: schema.sql applied without default grants'
+fi
+
 # 1. SQL tests: RLS, apply_changes / replace_all, sheet_export (rolled back afterwards).
 docker exec -i supabase_db_family_financial_dashboard psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/db_test.sql
 

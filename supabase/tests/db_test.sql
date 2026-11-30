@@ -9,6 +9,36 @@ insert into public.allowed_emails (email) values ('Member@Test.local');
 insert into public.backup_tokens (token_hash, label)
   values (encode(extensions.digest('test-token', 'sha256'), 'hex'), 'db test');
 
+-- Grants must be explicit (hosted Supabase does not auto-grant table privileges).
+do $$
+declare t text; p text;
+begin
+  foreach t in array array['account_groups','accounts','periods','balances','allocations'] loop
+    foreach p in array array['SELECT','INSERT','UPDATE','DELETE'] loop
+      if not has_table_privilege('authenticated', 'public.' || t, p) then
+        raise exception 'authenticated lacks % on public.%', p, t;
+      end if;
+    end loop;
+  end loop;
+  if not has_table_privilege('authenticated', 'public.allowed_emails', 'SELECT') then
+    raise exception 'authenticated lacks SELECT on allowed_emails';
+  end if;
+  foreach p in array array['INSERT','UPDATE','DELETE'] loop
+    if has_table_privilege('authenticated', 'public.allowed_emails', p) then
+      raise exception 'authenticated must not have % on allowed_emails', p;
+    end if;
+  end loop;
+  if not has_schema_privilege('authenticated', 'public', 'USAGE') then
+    raise exception 'authenticated lacks USAGE on schema public';
+  end if;
+  foreach p in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+    if has_table_privilege('authenticated', 'public.backup_tokens', p)
+       or has_table_privilege('anon', 'public.backup_tokens', p) then
+      raise exception 'anon/authenticated must have no % on backup_tokens', p;
+    end if;
+  end loop;
+end $$;
+
 -- RLS is on for every table in public.
 do $$
 declare t text;
