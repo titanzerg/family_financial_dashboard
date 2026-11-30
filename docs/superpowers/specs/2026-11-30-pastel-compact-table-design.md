@@ -16,3 +16,5 @@ Date: 2026-11-30. The owner approved this in chat.
 **Non-goals:** any change to layout or behaviour beyond these four items, and any data change.
 
 **Approach (Claude's call):** small, targeted edits to `src/legacy/style.css`, `src/legacy/app.js` (render helpers only), `public/manifest.webmanifest` and `index.html`. There is only one sensible way to do this; a theme toggle was not asked for.
+
+**Follow-up (owner-approved):** On narrow screens (max-width 720px), long text in the monthly table name column (group headers, account names, footer labels) is truncated with "…", and the full text is kept in `title`.
