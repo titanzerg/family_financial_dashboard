@@ -22,7 +22,8 @@ function gcolor(code) {
   const i = Math.max(0, extra.indexOf(code));
   return `var(${EXTRA_VARS[i % EXTRA_VARS.length]})`;
 }
-const gLabel = (g) => (g.code.length === 1 ? `${g.code} · ` : "") + g.name_th;
+const gName = (g) => g.name_th;
+const gCodeLabel = (g) => (g.code.length === 1 ? `${g.code} - ` : "") + g.name_th;
 const roleLabel = (r) => (r ? S.data.roles[r].label : "");
 
 function monthLabel(p, style = "short") {
@@ -168,7 +169,7 @@ function renderTable() {
     const visible = accs.filter((a) => a.is_active || showInactive);
     const hidden = accs.length - visible.length;
     const shut = S.collapsed.has(g.code);
-    h += `<tr class="group-head" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(gLabel(g) + (g.description ? "\n" + g.description : ""))}"><button class="fold" data-fold="${g.code}" aria-expanded="${!shut}" title="${shut ? "แสดง" : "ซ่อน"}รายการบัญชีในกลุ่มนี้">${shut ? "▸" : "▾"}</button>${esc(gLabel(g))}${shut ? ` <span class="muted fold-count">(${visible.length} บัญชี)</span>` : ""}${g.is_active ? "" : ' <span class="muted">(ปิดใช้งาน)</span>'}${hidden ? ` <span class="muted">(+${hidden} บัญชีที่ซ่อน)</span>` : ""}</td>`;
+    h += `<tr class="group-head" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(gName(g) + (g.description ? "\n" + g.description : ""))}"><button class="fold" data-fold="${g.code}" aria-expanded="${!shut}" title="${shut ? "แสดง" : "ซ่อน"}รายการบัญชีในกลุ่มนี้">${shut ? "▸" : "▾"}</button>${esc(gName(g))}${shut ? ` <span class="muted fold-count">(${visible.length} บัญชี)</span>` : ""}${g.is_active ? "" : ' <span class="muted">(ปิดใช้งาน)</span>'}${hidden ? ` <span class="muted">(+${hidden} บัญชีที่ซ่อน)</span>` : ""}</td>`;
     for (const p of P) h += `<td>${fmtTable(sum.get(p).group_totals_satang[g.code])}</td>`;
     h += `</tr>`;
     for (const a of shut ? [] : visible) {
@@ -439,7 +440,7 @@ function renderAllocResult() {
     if (r.group_code !== lastGroup) {
       lastGroup = r.group_code;
       const g = grp.get(r.group_code);
-      h += `<tr><td colspan="4" style="color:${gcolor(g.code)};font-weight:600">${esc(gLabel(g))}</td></tr>`;
+      h += `<tr><td colspan="4" style="color:${gcolor(g.code)};font-weight:600">${esc(gName(g))}</td></tr>`;
     }
     const ex = r.existing;
     h += `<tr><td>${esc(r.account_name)}${r.role ? ` <span class="badge">${roleLabel(r.role)}</span>` : ""}</td><td>${rowSource(r)}</td>
@@ -568,7 +569,7 @@ function renderDashboard() {
     const pv = prev ? prev.group_totals_satang[g.code] : null;
     const delta = v != null && pv != null ? ` <span class="muted" style="font-size:12px" title="เทียบ ${esc(monthLabel(prev.period))}">(${signed(v - pv)})</span>` : "";
     const pct = s.total_satang ? Math.round(((v || 0) / s.total_satang) * 1000) / 10 : 0;
-    h += `<div class="row"><span><b style="color:${gcolor(g.code)}">${esc(gLabel(g))}</b></span>
+    h += `<div class="row"><span><b style="color:${gcolor(g.code)}">${esc(gName(g))}</b></span>
       <span class="num">${v == null ? "–" : "฿" + fmt(v)}${delta} <span class="muted" style="font-size:12px">${v == null ? "" : pct + "%"}</span></span>
       <div class="track"><div class="fill" style="width:${(Math.abs(v || 0) / maxAbs) * 100}%;background:${gcolor(g.code)}"></div></div>
       <div class="desc">${esc(g.description)}</div></div>`;
@@ -579,7 +580,7 @@ function renderDashboard() {
   for (const g of d.groups) {
     const accs = d.accounts.filter((a) => a.group_code === g.code && (a.is_active || bal.has(bkey(a.id, s.period))));
     if (!accs.length) continue;
-    h += `<tr><td colspan="4" style="color:${gcolor(g.code)};font-weight:600">${esc(gLabel(g))}</td></tr>`;
+    h += `<tr><td colspan="4" style="color:${gcolor(g.code)};font-weight:600">${esc(gName(g))}</td></tr>`;
     for (const a of accs) {
       const e = bal.get(bkey(a.id, s.period));
       const pe = prev ? bal.get(bkey(a.id, prev.period)) : null;
@@ -640,9 +641,9 @@ function trendChart(rows, selected) {
 function renderAccounts() {
   const d = S.data;
   const activeGroups = d.groups.filter((g) => g.is_active);
-  $("#new-account-group").innerHTML = activeGroups.map((g) => `<option value="${g.code}">${esc(gLabel(g))}</option>`).join("");
+  $("#new-account-group").innerHTML = activeGroups.map((g) => `<option value="${g.code}">${esc(gCodeLabel(g))}</option>`).join("");
   const opts = (cur) => d.groups.filter((g) => g.is_active || g.code === cur)
-    .map((g) => `<option value="${g.code}" ${g.code === cur ? "selected" : ""}>${esc(gLabel(g))}</option>`).join("");
+    .map((g) => `<option value="${g.code}" ${g.code === cur ? "selected" : ""}>${esc(gCodeLabel(g))}</option>`).join("");
   const roleOpts = (cur) => `<option value="">— บทบาท —</option>` + d.role_order
     .map((r) => `<option value="${r}" ${r === cur ? "selected" : ""}>${d.roles[r].label} · ${esc(d.roles[r].desc)}</option>`).join("");
 
@@ -660,7 +661,7 @@ function renderAccounts() {
     h += `<div class="card acc-group ${g.is_active ? "" : "inactive"}" style="--gc:${gcolor(g.code)}" data-group="${g.code}">
       <h3 class="group-edit">
         <span><button class="ghost" data-gmove="up" ${gi === 0 ? "disabled" : ""} title="เลื่อนกลุ่มขึ้น">↑</button><button class="ghost" data-gmove="down" ${gi === d.groups.length - 1 ? "disabled" : ""} title="เลื่อนกลุ่มลง">↓</button></span>
-        <input name="name_th" value="${esc(g.name_th)}" maxlength="100" aria-label="ชื่อกลุ่ม">
+        ${g.code.length === 1 ? `<span class="gcode">${esc(g.code)} - </span>` : ""}<input name="name_th" value="${esc(g.name_th)}" maxlength="100" aria-label="ชื่อกลุ่ม">
         <input name="description" value="${esc(g.description || "")}" maxlength="500" placeholder="หมายเหตุกลุ่ม" aria-label="หมายเหตุกลุ่ม">
         <button class="ghost" data-gtoggle>${g.is_active ? "ปิดใช้งานกลุ่ม" : "เปิดใช้งานกลุ่ม"}</button>
       </h3><div class="id muted" style="font-size:11px;font-family:ui-monospace,monospace;margin:-4px 0 6px">ID: ${esc(g.code)}${g.is_active ? "" : " · ปิดใช้งาน"}</div>`;

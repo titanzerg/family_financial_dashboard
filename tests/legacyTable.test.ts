@@ -95,11 +95,28 @@ describe('legacy monthly table', () => {
   it('name cells carry the full label as a title; css truncates names on phones', async () => {
     await start(await seed())
     const names = [...document.querySelectorAll<HTMLElement>('table.grid .name')]
-    expect(names.find((n) => n.textContent!.includes('A · '))!.title).toContain('A · ')
+    const head = document.querySelector<HTMLElement>('table.grid tr.group-head .name')!
+    expect(head.title).not.toContain('A · ')
+    expect(head.title.split('\n')[0]).toBe(head.textContent!.replace(/[▸▾]/g, '').trim())
     expect(names.find((n) => n.textContent!.startsWith('เปลี่ยนแปลงจากเดือนก่อนหน้า'))!.title).toBe('เปลี่ยนแปลงจากเดือนก่อนหน้า')
     const css = readFileSync('src/legacy/style.css', 'utf8')
     const m = /@media \(max-width: 720px\) \{[^}]*\.grid \.name[^}]*text-overflow: ellipsis/.exec(css)
     expect(m).not.toBeNull()
+  })
+
+  it('group head has no code prefix; accounts tab shows "A - name"', async () => {
+    await start(await seed())
+    const head = document.querySelector<HTMLElement>('table.grid tr.group-head .name')!
+    expect(head.textContent).not.toContain('A ·')
+    expect(head.textContent).not.toContain('A -')
+    document.querySelector<HTMLElement>('nav button[data-tab="accounts"]')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.acc-group')).not.toBeNull())
+    const gname = document.querySelector<HTMLInputElement>('.acc-group[data-group="A"] input[name="name_th"]')!.value
+    expect(document.querySelector('.acc-group[data-group="A"] h3')!.textContent).toContain('A - ')
+    expect(document.querySelector('.acc-group[data-group="A"] input[name="name_th"]')!.previousElementSibling!.textContent).toBe('A - ')
+    const opts = [...document.querySelectorAll<HTMLOptionElement>('#new-account-group option, select option')].map((o) => o.textContent)
+    expect(opts).toContain(`A - ${gname}`)
+    expect(document.querySelectorAll('#new-account-group option')[0].textContent).toBe(`A - ${gname}`)
   })
 
   it('style.css contains no prefers-color-scheme: dark', () => {
