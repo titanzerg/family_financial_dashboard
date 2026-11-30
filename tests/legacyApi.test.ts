@@ -334,4 +334,13 @@ describe('errors and ordering', () => {
     await expect(api('POST', '/api/accounts/x/y')).rejects.toThrow(/^not found$/)
     expect(deps.loadState).not.toHaveBeenCalled()
   })
+
+  it('wraps unexpected internal errors with a Thai message', async () => {
+    vi.mocked(balances.setBalance).mockImplementationOnce(() => { throw new TypeError('boom') })
+    const err = await api('PUT', '/api/balances', { account_id: 1, period: '2026-10', amount: '1' })
+      .catch((e: Error) => e)
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).not.toBe('boom')
+    expect((err as Error).message).toMatch(/[ก-๙]/)
+  })
 })

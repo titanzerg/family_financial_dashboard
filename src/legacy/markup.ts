@@ -80,7 +80,7 @@ export const LEGACY_MARKUP = `
       <div class="card">
         <h3>สำรองข้อมูล</h3>
         <p><button type="button" id="backup-download">ดาวน์โหลดไฟล์สำรอง (JSON)</button></p>
-        <p class="muted">มี Google Sheet สำรองให้อัตโนมัติทุกวัน (ดู docs/backup.md)</p>
+        <p class="muted">มี Google Sheet สำรองให้อัตโนมัติทุกวัน</p>
       </div>
       <div class="card">
         <h3>กู้คืนจากไฟล์สำรอง (JSON)</h3>

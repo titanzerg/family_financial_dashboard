@@ -91,11 +91,14 @@ const ROUTES: [string, RegExp, Handler][] = [
 ]
 
 /** Remote (Supabase) failures → Error with the Thai text from errorMessage. */
+const wrapped = new WeakSet<Error>()
 async function remote<T>(f: () => Promise<T>): Promise<T> {
   try {
     return await f()
   } catch (e) {
-    throw new Error(errorMessage(e))
+    const err = new Error(errorMessage(e))
+    wrapped.add(err)
+    throw err
   }
 }
 
@@ -142,7 +145,8 @@ export function createLegacyApi(deps: LegacyDeps): LegacyApi {
         return JSON.parse(JSON.stringify(await h(m, b, ctx)))
       } catch (e) {
         if (e instanceof ValidationError) throw new Error(e.message)
-        throw e
+        if (e instanceof Error && wrapped.has(e)) throw e
+        throw new Error(errorMessage(e))
       }
     })
   }

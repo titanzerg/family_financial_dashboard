@@ -224,3 +224,5 @@ dialog#alloc-dialog { zoom: 0.8; width: min(860px, calc(125vw - 40px)); max-heig
 .shell .ghost { background: none; color: var(--accent); border: 1px solid var(--line); }
 nav .user-email { color: var(--muted); font-size: 11px; margin-left: 6px; }
 nav a#sign-out { color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: 12px; text-decoration: none; margin-left: 4px; }
+
+@media (max-width: 720px) { .user-email { display: none; } }
