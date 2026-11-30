@@ -216,3 +216,9 @@ nav .user-email { color: var(--muted); font-size: 11px; margin-left: 6px; }
 nav a#sign-out { color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: 12px; text-decoration: none; margin-left: 4px; }
 
 @media (max-width: 720px) { .user-email { display: none; } }
+
+/* ---- phones: truncate long names in the monthly table (full text is in the title) ---- */
+@media (max-width: 720px) {
+  .grid .name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid .name .vs { overflow: hidden; text-overflow: ellipsis; }
+}

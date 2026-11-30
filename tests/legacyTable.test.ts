@@ -92,6 +92,16 @@ describe('legacy monthly table', () => {
     await vi.waitFor(() => expect(document.querySelector('#alloc-rows .badge')).not.toBeNull())
   })
 
+  it('name cells carry the full label as a title; css truncates names on phones', async () => {
+    await start(await seed())
+    const names = [...document.querySelectorAll<HTMLElement>('table.grid .name')]
+    expect(names.find((n) => n.textContent!.includes('A · '))!.title).toContain('A · ')
+    expect(names.find((n) => n.textContent!.startsWith('เปลี่ยนแปลงจากเดือนก่อนหน้า'))!.title).toBe('เปลี่ยนแปลงจากเดือนก่อนหน้า')
+    const css = readFileSync('src/legacy/style.css', 'utf8')
+    const m = /@media \(max-width: 720px\) \{[^}]*\.grid \.name[^}]*text-overflow: ellipsis/.exec(css)
+    expect(m).not.toBeNull()
+  })
+
   it('style.css contains no prefers-color-scheme: dark', () => {
     expect(readFileSync('src/legacy/style.css', 'utf8')).not.toContain('prefers-color-scheme')
   })

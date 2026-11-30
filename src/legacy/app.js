@@ -168,11 +168,11 @@ function renderTable() {
     const visible = accs.filter((a) => a.is_active || showInactive);
     const hidden = accs.length - visible.length;
     const shut = S.collapsed.has(g.code);
-    h += `<tr class="group-head" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(g.description)}"><button class="fold" data-fold="${g.code}" aria-expanded="${!shut}" title="${shut ? "แสดง" : "ซ่อน"}รายการบัญชีในกลุ่มนี้">${shut ? "▸" : "▾"}</button>${esc(gLabel(g))}${shut ? ` <span class="muted fold-count">(${visible.length} บัญชี)</span>` : ""}${g.is_active ? "" : ' <span class="muted">(ปิดใช้งาน)</span>'}${hidden ? ` <span class="muted">(+${hidden} บัญชีที่ซ่อน)</span>` : ""}</td>`;
+    h += `<tr class="group-head" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(gLabel(g) + (g.description ? "\n" + g.description : ""))}"><button class="fold" data-fold="${g.code}" aria-expanded="${!shut}" title="${shut ? "แสดง" : "ซ่อน"}รายการบัญชีในกลุ่มนี้">${shut ? "▸" : "▾"}</button>${esc(gLabel(g))}${shut ? ` <span class="muted fold-count">(${visible.length} บัญชี)</span>` : ""}${g.is_active ? "" : ' <span class="muted">(ปิดใช้งาน)</span>'}${hidden ? ` <span class="muted">(+${hidden} บัญชีที่ซ่อน)</span>` : ""}</td>`;
     for (const p of P) h += `<td>${fmtTable(sum.get(p).group_totals_satang[g.code])}</td>`;
     h += `</tr>`;
     for (const a of shut ? [] : visible) {
-      h += `<tr class="acc ${a.is_active ? "" : "inactive"}" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(a.note || "")}">${esc(a.name)}</td>`;
+      h += `<tr class="acc ${a.is_active ? "" : "inactive"}" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(a.name + (a.note ? "\n" + a.note : ""))}">${esc(a.name)}</td>`;
       for (const p of P) {
         const e = bal.get(bkey(a.id, p));
         const st = cellStatus(a, p, e);
@@ -188,18 +188,18 @@ function renderTable() {
       h += `</tr>`;
     }
   }
-  h += `</tbody><tfoot><tr class="total"><td class="name">รวมสินทรัพย์</td>`;
+  h += `</tbody><tfoot><tr class="total"><td class="name" title="รวมสินทรัพย์">รวมสินทรัพย์</td>`;
   for (const p of P) h += `<td>${fmtTable(sum.get(p).total_satang) || "–"}</td>`;
-  h += `</tr><tr class="change"><td class="name">เปลี่ยนแปลงจากเดือนก่อนหน้า</td>`;
+  h += `</tr><tr class="change"><td class="name" title="เปลี่ยนแปลงจากเดือนก่อนหน้า">เปลี่ยนแปลงจากเดือนก่อนหน้า</td>`;
   for (const p of P) {
     const s = sum.get(p);
     h += s.prev_period
       ? `<td>${signedTable(s.change_satang)}<span class="vs">เทียบ ${esc(monthLabel(s.prev_period))}</span></td>`
       : `<td class="muted">${s.has_data ? "เดือนแรก" : "–"}</td>`;
   }
-  h += `</tr><tr class="plan"><td class="name">จัดสรรเงินเดือน<span class="vs">เงินเดือนที่เข้าปลายเดือนก่อนหน้า</span></td>`;
+  h += `</tr><tr class="plan"><td class="name" title="จัดสรรเงินเดือน — เงินเดือนที่เข้าปลายเดือนก่อนหน้า">จัดสรรเงินเดือน<span class="vs">เงินเดือนที่เข้าปลายเดือนก่อนหน้า</span></td>`;
   for (const p of P) h += `<td>${allocCell(sum.get(p))}</td>`;
-  h += `</tr><tr class="status"><td class="name">สถานะ</td>`;
+  h += `</tr><tr class="status"><td class="name" title="สถานะ">สถานะ</td>`;
   for (const p of P) {
     const s = sum.get(p);
     const parts = [];
