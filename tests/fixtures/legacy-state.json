@@ -1,0 +1,506 @@
+{
+ "groups": [
+  {
+   "code": "A",
+   "name_th": "บัญชีบริหารค่าใช้จ่ายและเงินกันไว้",
+   "name_en": "Expense-management & earmarked",
+   "sort_order": 1,
+   "description": "เงินกันไว้สำหรับค่าใช้จ่ายตามแผน และบัญชีใช้จ่ายรายเดือน — ไม่ใช่เงินเหลือใช้",
+   "is_active": true
+  },
+  {
+   "code": "B",
+   "name_th": "เงินฝากและเงินออม",
+   "name_en": "Bank deposits & savings",
+   "sort_order": 2,
+   "description": "บัญชีเงินฝาก/ออมทรัพย์ที่ไม่ได้ใช้จ่ายประจำ",
+   "is_active": true
+  },
+  {
+   "code": "C",
+   "name_th": "การลงทุนและสินทรัพย์ที่อัปเดตไม่บ่อย",
+   "name_en": "Investments & low-frequency assets",
+   "sort_order": 3,
+   "description": "หุ้น สหกรณ์ ทองคำ ฯลฯ — มูลค่าอาจไม่ได้อัปเดตทุกเดือน",
+   "is_active": true
+  },
+  {
+   "code": "D",
+   "name_th": "เงินสำรองโปะบ้าน (ยืดหยุ่น)",
+   "name_en": "Flexible mortgage reserve",
+   "sort_order": 4,
+   "description": "เงินที่กันไว้เผื่อโปะสินเชื่อบ้าน",
+   "is_active": true
+  }
+ ],
+ "accounts": [
+  {
+   "id": "acc_000000000001",
+   "name": "กสิกร พี่สัก เงินเดือน",
+   "group_code": "A",
+   "sort_order": 1,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": "SAL"
+  },
+  {
+   "id": "acc_000000000002",
+   "name": "กรุงเทพ พี่สัก",
+   "group_code": "A",
+   "sort_order": 2,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": "A1"
+  },
+  {
+   "id": "acc_000000000003",
+   "name": "กสิกร พี่สัก ไว้ใช้",
+   "group_code": "A",
+   "sort_order": 3,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": "A2"
+  },
+  {
+   "id": "acc_000000000004",
+   "name": "กสิกร แวร์ ไว้ใช้",
+   "group_code": "A",
+   "sort_order": 4,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": "A3"
+  },
+  {
+   "id": "acc_000000000005",
+   "name": "เงินเก็บ",
+   "group_code": "B",
+   "sort_order": 1,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": null
+  },
+  {
+   "id": "acc_000000000008",
+   "name": "บัญชีใหม่",
+   "group_code": "B",
+   "sort_order": 2,
+   "note": "ยังไม่มียอด",
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": null
+  },
+  {
+   "id": "acc_000000000006",
+   "name": "gold now",
+   "group_code": "C",
+   "sort_order": 1,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": null
+  },
+  {
+   "id": "acc_000000000007",
+   "name": "LH",
+   "group_code": "D",
+   "sort_order": 1,
+   "note": null,
+   "is_active": true,
+   "created_at": "2026-11-30T00:00:00",
+   "updated_at": "2026-11-30T00:00:00",
+   "role": "LH"
+  }
+ ],
+ "periods": [
+  "2026-10",
+  "2026-11",
+  "2026-12"
+ ],
+ "balances": [
+  {
+   "account_id": "acc_000000000001",
+   "period": "2026-10",
+   "amount_satang": 100000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000002",
+   "period": "2026-10",
+   "amount_satang": 14700000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000003",
+   "period": "2026-10",
+   "amount_satang": 3660000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000004",
+   "period": "2026-10",
+   "amount_satang": 2400000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000005",
+   "period": "2026-10",
+   "amount_satang": 11400000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000006",
+   "period": "2026-10",
+   "amount_satang": 21250000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000007",
+   "period": "2026-10",
+   "amount_satang": 31700000,
+   "source": "manual",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000001",
+   "period": "2026-11",
+   "amount_satang": 0,
+   "source": "allocated",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000002",
+   "period": "2026-11",
+   "amount_satang": 17400000,
+   "source": "allocated",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000003",
+   "period": "2026-11",
+   "amount_satang": 3660000,
+   "source": "allocated",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000004",
+   "period": "2026-11",
+   "amount_satang": 2400000,
+   "source": "allocated",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000005",
+   "period": "2026-11",
+   "amount_satang": 11400000,
+   "source": "carried",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": true
+  },
+  {
+   "account_id": "acc_000000000006",
+   "period": "2026-11",
+   "amount_satang": 21250000,
+   "source": "carried",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": true
+  },
+  {
+   "account_id": "acc_000000000007",
+   "period": "2026-11",
+   "amount_satang": 37400000,
+   "source": "allocated",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": false
+  },
+  {
+   "account_id": "acc_000000000006",
+   "period": "2026-12",
+   "amount_satang": 21250000,
+   "source": "carried",
+   "note": null,
+   "updated_at": "2026-11-30T00:00:00",
+   "is_carried": true
+  }
+ ],
+ "roles": {
+  "SAL": {
+   "label": "เงินเดือน",
+   "desc": "บัญชีรับเงินเดือน — ต้นทางของการโอนทั้งหมด"
+  },
+  "A1": {
+   "label": "A-1",
+   "desc": "เงินเก็บค่าใช้จ่ายรายปี",
+   "fixed_satang": 2700000
+  },
+  "A2": {
+   "label": "A-2",
+   "desc": "เงินใช้รายเดือนพี่สัก (จ่ายบัตรเครดิต)",
+   "target_satang": 3660000
+  },
+  "A3": {
+   "label": "A-3",
+   "desc": "เงินใช้รายเดือนแวร์ (จ่ายบัตรเครดิต)",
+   "target_satang": 2400000
+  },
+  "LH": {
+   "label": "LH",
+   "desc": "พักเงินค่างวดบ้าน และเงินสำรองฉุกเฉิน — รับเงินที่เหลือทั้งหมด"
+  }
+ },
+ "role_order": [
+  "SAL",
+  "A1",
+  "A2",
+  "A3",
+  "LH"
+ ],
+ "alloc_inputs": {
+  "salary": "ยอดบัญชีเงินเดือน หลังเงินเดือนเข้า",
+  "a2": "ยอด A-2 หลังจ่ายบัตรเครดิต",
+  "a3": "ยอด A-3 หลังจ่ายบัตรเครดิต",
+  "keep": "เงินที่ค้างไว้ในบัญชีเงินเดือน"
+ },
+ "lh_reserve_range_satang": [
+  20000000,
+  30000000
+ ],
+ "summary": [
+  {
+   "period": "2026-10",
+   "has_data": true,
+   "total_satang": 85210000,
+   "group_totals_satang": {
+    "A": 20860000,
+    "B": 11400000,
+    "C": 21250000,
+    "D": 31700000
+   },
+   "entered_count": 7,
+   "carried_count": 0,
+   "allocated_count": 0,
+   "carried_accounts": [],
+   "missing_accounts": [],
+   "prev_period": null,
+   "change_satang": null,
+   "allocation": null
+  },
+  {
+   "period": "2026-11",
+   "has_data": true,
+   "total_satang": 93510000,
+   "group_totals_satang": {
+    "A": 23460000,
+    "B": 11400000,
+    "C": 21250000,
+    "D": 37400000
+   },
+   "entered_count": 0,
+   "carried_count": 2,
+   "allocated_count": 5,
+   "carried_accounts": [
+    "acc_000000000005",
+    "acc_000000000006"
+   ],
+   "missing_accounts": [],
+   "prev_period": "2026-10",
+   "change_satang": 8300000,
+   "allocation": {
+    "period": "2026-11",
+    "inputs": {
+     "salary": "135000.00",
+     "a2": "5600.00",
+     "a3": "4000.00",
+     "keep": "0.00"
+    },
+    "calc": {
+     "inputs_satang": {
+      "salary": 13500000,
+      "a2": 560000,
+      "a3": 400000,
+      "keep": 0
+     },
+     "transfers": {
+      "A2": 3100000,
+      "A3": 2000000,
+      "A1": 2700000,
+      "LH": 5700000
+     },
+     "targets": {
+      "A2": 3660000,
+      "A3": 2400000
+     },
+     "accounts": {
+      "A1": "acc_000000000002",
+      "A2": "acc_000000000003",
+      "A3": "acc_000000000004",
+      "LH": "acc_000000000007",
+      "SAL": "acc_000000000001"
+     },
+     "account_names": {
+      "A1": "กรุงเทพ พี่สัก",
+      "A2": "กสิกร พี่สัก ไว้ใช้",
+      "A3": "กสิกร แวร์ ไว้ใช้",
+      "LH": "LH",
+      "SAL": "กสิกร พี่สัก เงินเดือน"
+     },
+     "total_out_satang": 13500000,
+     "items": [
+      {
+       "role": "A2",
+       "label": "A-2",
+       "account_id": "acc_000000000003",
+       "account_name": "กสิกร พี่สัก ไว้ใช้",
+       "formula": "36,600 − ยอด A-2 หลังจ่ายบัตร",
+       "amount_satang": 3100000,
+       "negative": false
+      },
+      {
+       "role": "A3",
+       "label": "A-3",
+       "account_id": "acc_000000000004",
+       "account_name": "กสิกร แวร์ ไว้ใช้",
+       "formula": "24,000 − ยอด A-3 หลังจ่ายบัตร",
+       "amount_satang": 2000000,
+       "negative": false
+      },
+      {
+       "role": "A1",
+       "label": "A-1",
+       "account_id": "acc_000000000002",
+       "account_name": "กรุงเทพ พี่สัก",
+       "formula": "27,000 ทุกเดือน",
+       "amount_satang": 2700000,
+       "negative": false
+      },
+      {
+       "role": "LH",
+       "label": "LH",
+       "account_id": "acc_000000000007",
+       "account_name": "LH",
+       "formula": "ยอดบัญชีเงินเดือน − A-2 − A-3 − A-1",
+       "amount_satang": 5700000,
+       "negative": false
+      }
+     ],
+     "accepted_negative": false
+    },
+    "confirmed_at": "2026-11-30T00:00:00",
+    "updated_at": "2026-11-30T00:00:00"
+   }
+  },
+  {
+   "period": "2026-12",
+   "has_data": true,
+   "total_satang": 21250000,
+   "group_totals_satang": {
+    "A": null,
+    "B": null,
+    "C": 21250000,
+    "D": null
+   },
+   "entered_count": 0,
+   "carried_count": 1,
+   "allocated_count": 0,
+   "carried_accounts": [
+    "acc_000000000006"
+   ],
+   "missing_accounts": [
+    "acc_000000000001",
+    "acc_000000000002",
+    "acc_000000000003",
+    "acc_000000000004",
+    "acc_000000000005",
+    "acc_000000000007"
+   ],
+   "prev_period": "2026-11",
+   "change_satang": -72260000,
+   "allocation": null
+  }
+ ],
+ "account_meta": {
+  "acc_000000000001": {
+   "first_period": "2026-10",
+   "last_period": "2026-11",
+   "last_verified_period": "2026-11"
+  },
+  "acc_000000000002": {
+   "first_period": "2026-10",
+   "last_period": "2026-11",
+   "last_verified_period": "2026-11"
+  },
+  "acc_000000000003": {
+   "first_period": "2026-10",
+   "last_period": "2026-11",
+   "last_verified_period": "2026-11"
+  },
+  "acc_000000000004": {
+   "first_period": "2026-10",
+   "last_period": "2026-11",
+   "last_verified_period": "2026-11"
+  },
+  "acc_000000000005": {
+   "first_period": "2026-10",
+   "last_period": "2026-11",
+   "last_verified_period": "2026-10"
+  },
+  "acc_000000000008": {
+   "first_period": null,
+   "last_period": null,
+   "last_verified_period": null
+  },
+  "acc_000000000006": {
+   "first_period": "2026-10",
+   "last_period": "2026-12",
+   "last_verified_period": "2026-10"
+  },
+  "acc_000000000007": {
+   "first_period": "2026-10",
+   "last_period": "2026-11",
+   "last_verified_period": "2026-11"
+  }
+ },
+ "latest_period": "2026-12"
+}
