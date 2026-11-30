@@ -91,10 +91,11 @@ export default function MonthView() {
     if (satang === null && old !== null && !(await confirm('ล้างยอดของช่องนี้ (กลับเป็น “ยังไม่บันทึก”)?'))) return true
     const w = editWarnings(state, a.id, m)
     if (w.length && !(await confirm(`การแก้ไขนี้มีผลกับค่าอื่น:\n${w.join('\n')}\n\nบันทึกต่อ?`))) return true
-    await run((s) => setBalance(s, a.id, m, text, null, true),
+    const saved = await run((s) => setBalance(s, a.id, m, text, null, true),
       (r) => 'บันทึกแล้ว' + (r.propagated.length
         ? ` · อัปเดตยอดอัตโนมัติ ${r.propagated.map((x) => monthLabel(x.period)).join(', ')} แล้ว` : ''))
-    return true
+    // a failed save keeps the typed text in the field so the user can retry
+    return saved !== undefined
   }
 
   const openNote = (account: Account, entry: Balance | undefined) => {
@@ -193,6 +194,7 @@ export default function MonthView() {
                       </div>
                       <div className="flex items-center gap-1">
                         <MoneyInput
+                          key={`${a.id}@${m}`}
                           aria-label={`${a.name} ${m}`}
                           value={e ? e.amount_satang : null}
                           placeholder={PLACEHOLDER[st]}
