@@ -10,3 +10,10 @@ dist/
 *.tsbuildinfo
 supabase/.temp/
 supabase/.branches/
+db_connect.txt
+
+# migration working files hold real financial data (use data/migration/)
+old.json
+new.json
+db.json
+migrate.sql

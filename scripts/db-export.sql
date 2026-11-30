@@ -1,7 +1,7 @@
 -- Read-only: prints the whole database as one backup JSON document (schema v4, same keys as
 -- src/core/backup.ts exportJson), so it can be compared with the old app's export:
---   psql "$(cat db_connect.txt)" -At -f scripts/db-export.sql > db.json
---   npx tsx scripts/compare-backups.ts old.json db.json
+--   psql "$(cat db_connect.txt)" -X -At -f scripts/db-export.sql > data/migration/db.json
+--   npx tsx scripts/compare-backups.ts data/migration/old.json data/migration/db.json
 -- Run it as the database owner (postgres); it only selects.
 select json_build_object(
   'format', 'family-finance-dashboard/backup',

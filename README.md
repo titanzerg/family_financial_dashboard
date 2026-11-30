@@ -93,13 +93,19 @@
 
 ### ก. กู้คืนผ่านแอป (แนะนำ)
 
-1. รันแอปเดิมครั้งสุดท้าย `python3 server.py` แล้วดาวน์โหลด http://127.0.0.1:8765/api/export/backup.json (ตั้งชื่อว่า `old.json`)
-2. เก็บไฟล์นั้นกับ `data/finance.sqlite` ไว้นอก repo เช่น Google Drive — **ห้าม commit** (เป็นข้อมูลการเงินจริง)
+ไฟล์ทำงานทั้งหมดของการย้ายข้อมูลให้เก็บในโฟลเดอร์ `data/migration/` (ทั้ง `data/` อยู่ใน `.gitignore` จะไม่ถูก commit)
+
+```bash
+mkdir -p data/migration
+```
+
+1. รันแอปเดิมครั้งสุดท้าย `python3 server.py` แล้วดาวน์โหลด http://127.0.0.1:8765/api/export/backup.json บันทึกเป็น `data/migration/old.json`
+2. เก็บสำเนาไฟล์นั้นกับ `data/finance.sqlite` ไว้นอก repo ด้วย เช่น Google Drive — **ห้าม commit** (เป็นข้อมูลการเงินจริง)
 3. ในแอปใหม่ไปที่ **เพิ่มเติม → สำรอง / ส่งออก → กู้คืนจากไฟล์สำรอง** เลือก `old.json` แล้วกด **กู้คืน**
-4. ดาวน์โหลดไฟล์สำรองใหม่จากหน้าเดียวกัน (ตั้งชื่อว่า `new.json`) แล้วเทียบ:
+4. ดาวน์โหลดไฟล์สำรองใหม่จากหน้าเดียวกัน บันทึกเป็น `data/migration/new.json` แล้วเทียบ:
 
    ```bash
-   npx tsx scripts/compare-backups.ts old.json new.json
+   npx tsx scripts/compare-backups.ts data/migration/old.json data/migration/new.json
    ```
 
    ต้องขึ้น `ตรงกันทั้งหมด` — ถ้าไม่ตรง สคริปต์จะแสดงรายการที่ต่าง (บัญชี, ยอด/ที่มา/หมายเหตุ, การจัดสรร, ยอดรวมและส่วนต่างรายเดือน) และจบด้วย exit code 1
@@ -108,28 +114,28 @@
 
 ใช้เมื่อกู้คืนผ่านแอปไม่ได้ หรืออยากตรวจจากฐานข้อมูลโดยตรง ต้องมี `psql` (เช่น `brew install libpq`)
 
-1. ทำข้อ 1–2 ของวิธี ก. ให้ได้ `old.json`
+1. ทำข้อ 1–2 ของวิธี ก. ให้ได้ `data/migration/old.json`
 2. เก็บ connection string ของฐานข้อมูลไว้ในไฟล์ `db_connect.txt` ที่ root ของ repo (ไฟล์นี้อยู่ใน `.gitignore` — **ห้าม commit และห้ามแปะในที่สาธารณะ** เพราะมีรหัสผ่านฐานข้อมูล)
    - Supabase → **Connect** → *Session pooler* → URI รูปแบบ
      `postgresql://postgres.<project-ref>:<รหัสผ่าน>@<host>:5432/postgres`
 3. สร้างสคริปต์ย้ายข้อมูล (ตรวจไฟล์ด้วยกฎเดียวกับการกู้คืนในแอป แล้วรันในชื่ออีเมลที่อยู่ใน `allowed_emails`):
 
    ```bash
-   npx tsx scripts/migrate.ts old.json คนที่1@gmail.com > migrate.sql
-   psql "$(cat db_connect.txt)" -v ON_ERROR_STOP=1 -f migrate.sql
+   npx tsx scripts/migrate.ts data/migration/old.json คนที่1@gmail.com > data/migration/migrate.sql
+   psql "$(cat db_connect.txt)" -X -v ON_ERROR_STOP=1 -f data/migration/migrate.sql
    ```
 
    `migrate.sql` เป็น transaction เดียว (`begin … replace_all … commit`) ถ้าพังกลางทางจะไม่มีอะไรเปลี่ยน
    ไฟล์นี้มีข้อมูลจริงทั้งหมด — ลบทิ้งหลังใช้ อย่า commit
-4. ดึงข้อมูลจากฐานข้อมูลออกมาเป็นไฟล์สำรอง (อ่านอย่างเดียว) แล้วเทียบ:
+4. ดึงข้อมูลจากฐานข้อมูลออกมาเป็นไฟล์สำรอง (อ่านอย่างเดียว; `-X` กันไม่ให้ `.psqlrc` แทรกข้อความลงไฟล์) แล้วเทียบ:
 
    ```bash
-   psql "$(cat db_connect.txt)" -At -f scripts/db-export.sql > db.json
-   npx tsx scripts/compare-backups.ts old.json db.json
+   psql "$(cat db_connect.txt)" -X -At -f scripts/db-export.sql > data/migration/db.json
+   npx tsx scripts/compare-backups.ts data/migration/old.json data/migration/db.json
    ```
 
    ต้องขึ้น `ตรงกันทั้งหมด`
-5. เปิดแอปบนมือถือ ดูหน้าแดชบอร์ดว่ายอดรวมตรงกับแอปเดิม แล้วลบ `migrate.sql` และ `db.json`
+5. เปิดแอปบนมือถือ ดูหน้าแดชบอร์ดว่ายอดรวมตรงกับแอปเดิม แล้วลบ `data/migration/migrate.sql` และ `data/migration/db.json`
 
 ---
 
