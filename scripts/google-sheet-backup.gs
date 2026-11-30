@@ -14,6 +14,8 @@
 var TABS = ['สรุปรายเดือน', 'ยอดทั้งหมด', 'จัดสรรเงินเดือน', 'บัญชี'];
 // Columns holding dates (none: dates are shown as sent).
 var DATE_HEADERS = [];
+// Columns holding a month like "2026-11": kept as plain text so Sheets does not turn them into dates.
+var TEXT_HEADERS = ['เดือน'];
 var INFO_TAB = 'ข้อมูล backup';
 
 /** Adds a menu so the backup can be run by hand. */
@@ -51,8 +53,11 @@ function backupNow() {
   var data = JSON.parse(res.getContentText());
   if (!data || Object.keys(data).length === 0) throw new Error('ดึงข้อมูลไม่สำเร็จ: เซิร์ฟเวอร์ส่งข้อมูลว่าง');
 
+  var missing = TABS.filter(function (n) { return !Array.isArray(data[n]) || data[n].length === 0; });
+  if (missing.length) throw new Error('ดึงข้อมูลไม่สำเร็จ: ไม่มีแท็บ ' + missing.join(', '));
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var names = TABS.filter(function (n) { return data[n]; }).concat(
+  var names = TABS.concat(
     Object.keys(data).filter(function (n) { return TABS.indexOf(n) < 0; })
   );
   names.forEach(function (name) { writeTab(ss, name, data[name]); });
@@ -63,11 +68,13 @@ function writeTab(ss, name, rows) {
   var sh = ss.getSheetByName(name) || ss.insertSheet(name);
   var header = rows[0];
   var dateCols = header.map(function (h, i) { return DATE_HEADERS.indexOf(h) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+  var textCols = header.map(function (h, i) { return TEXT_HEADERS.indexOf(h) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
   var values = rows.map(function (r) {
-    return r.map(function (v) { return v === null || v === undefined ? '' : v; });
+    return r.map(function (v) { return v === null || v === undefined ? '' : safeCell(v); });
   });
 
   sh.clearContents();
+  textCols.forEach(function (c) { sh.getRange(1, c + 1, values.length, 1).setNumberFormat('@'); });
   sh.getRange(1, 1, values.length, header.length).setValues(values);
   sh.getRange(1, 1, 1, header.length).setFontWeight('bold').setBackground('#fde68a');
   sh.setFrozenRows(1);
@@ -75,6 +82,15 @@ function writeTab(ss, name, rows) {
     dateCols.forEach(function (c) { sh.getRange(2, c + 1, values.length - 1, 1).setNumberFormat('yy/mm/dd'); });
   }
   sh.autoResizeColumns(1, header.length);
+}
+
+/**
+ * Text starting with = + - @ would run as a formula (an account name or note is typed by a user),
+ * so it gets a leading ' . Numbers, and numeric text such as "-10.00", are left alone.
+ */
+function safeCell(v) {
+  if (typeof v !== 'string') return v;
+  return /^[=+\-@]/.test(v) && !/^[+-]?\d[\d,]*(\.\d+)?$/.test(v) ? "'" + v : v;
 }
 
 function writeInfo(ss, names, data) {

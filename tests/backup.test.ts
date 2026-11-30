@@ -167,4 +167,9 @@ describe('exports', () => {
     expect(out.startsWith('﻿')).toBe(true)
     expect(out).toBe('﻿a,"b,c","say ""hi"""\r\n"x\ny",\r\n')
   })
+
+  it('toCsv guards text a spreadsheet would run as a formula, but keeps numbers as they are', () => {
+    const out = toCsv([['=HYPERLINK("x")', '+1+cmd', '-cmd', '@SUM(A1)', '-10.00', '+5', '-1,234.50', 'a=b']])
+    expect(out).toBe('﻿"\'=HYPERLINK(""x"")",\'+1+cmd,\'-cmd,\'@SUM(A1),-10.00,+5,"-1,234.50",a=b\r\n')
+  })
 })
