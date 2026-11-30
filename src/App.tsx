@@ -11,6 +11,7 @@ import { CenteredMessage } from './components/CenteredMessage'
 import Layout from './components/Layout'
 import BalancesPage from './features/balances/BalancesPage'
 import MorePage from './features/more/MorePage'
+import AccountsPage from './features/more/AccountsPage'
 import AllocationPage from './features/allocation/AllocationPage'
 import DashboardPage from './features/dashboard/DashboardPage'
 import { t } from './strings'
@@ -48,7 +49,7 @@ export default function App() {
                 <Route path="/dashboard" element={guard(<DashboardPage />)} />
                 <Route path="/alloc/:period?" element={guard(<AllocationPage />)} />
                 <Route path="/more" element={guard(<MorePage />)} />
-                <Route path="/more/accounts" element={guard(<Wip />)} />
+                <Route path="/more/accounts" element={guard(<AccountsPage />)} />
                 <Route path="/more/backup" element={guard(<Wip />)} />
                 <Route path="*" element={<Navigate to="/balances" replace />} />
               </Routes>
