@@ -10,11 +10,11 @@ const calc = {
 function v3() {
   return {
     format: 'family-finance-dashboard/backup', schema_version: 3, exported_at: '2026-11-03T21:55:23',
-    groups: [{ code: 'A', name_th: 'ก', name_en: 'a', sort_order: 1, description: null, is_active: 1 }],
+    groups: [{ code: 'A', name_th: 'ก', name_en: 'a', sort_order: 1, description: null as string | null, is_active: 1 }],
     accounts: [
-      { id: 'acc_1', name: 'เงินเดือน', group_code: 'A', sort_order: 1, note: null, is_active: 1,
+      { id: 'acc_1', name: 'เงินเดือน', group_code: 'A', sort_order: 1, note: null as string | null, is_active: 1,
         created_at: '2026-01-01T10:00:00', updated_at: '2026-01-01T10:00:00', role: 'SAL' },
-      { id: 'acc_2', name: 'ออม', group_code: 'A', sort_order: 2, note: null, is_active: 1,
+      { id: 'acc_2', name: 'ออม', group_code: 'A', sort_order: 2, note: null as string | null, is_active: 1,
         created_at: '2026-01-01T10:00:00', updated_at: '2026-01-01T10:00:00', role: null },
     ],
     periods: [
@@ -89,6 +89,50 @@ describe('compareBackups', () => {
     expect(text).toMatch(/2026-11.*ไม่มีในไฟล์ใหม่/)
     expect(text).toMatch(/จัดสรร 2026-11.*transfers/)
     expect(text).toMatch(/รวม 2026-11/)
+  })
+
+  it('reports a renamed group and other group fields', () => {
+    const n = v4()
+    n.groups = n.groups.map((g) => ({ ...g, name_th: 'กลุ่มใหม่', sort_order: 9, description: 'x', is_active: false }))
+    const text = compareBackups(v3(), n).diffs.join('\n')
+    expect(text).toMatch(/กลุ่ม A name_th: "ก" → "กลุ่มใหม่"/)
+    expect(text).toMatch(/กลุ่ม A sort_order/)
+    expect(text).toMatch(/กลุ่ม A description/)
+    expect(text).toMatch(/กลุ่ม A is_active/)
+  })
+
+  it('reports a missing group', () => {
+    const o = v3()
+    o.groups = [...o.groups, { code: 'Z', name_th: 'แซด', name_en: 'z', sort_order: 9, description: null, is_active: 1 }]
+    expect(compareBackups(o, v4()).diffs).toContain('กลุ่ม Z: ไม่มีในไฟล์ใหม่')
+  })
+
+  it('reports a changed account note', () => {
+    const n = v4()
+    n.accounts = n.accounts.map((a) => (a.id === 'acc_1' ? { ...a, note: 'บัญชีหลัก' } : a))
+    const r = compareBackups(v3(), n)
+    expect(r.ok).toBe(false)
+    expect(r.diffs).toContain('บัญชี acc_1 note: null → "บัญชีหลัก"')
+  })
+
+  it('reports an extra (empty) period', () => {
+    const n = v4()
+    n.periods = [...n.periods, { period: '2026-12', created_at: '2026-12-01T00:00:00+07:00' }]
+    const r = compareBackups(v3(), n)
+    expect(r.ok).toBe(false)
+    expect(r.diffs).toContain('รายการเดือน 2026-12: มีเฉพาะในไฟล์ใหม่')
+  })
+
+  it('reports changed allocation inputs and confirmed_at, but not the same instant in another offset', () => {
+    const n = v4()
+    n.allocations = [{ ...n.allocations[0], inputs: { salary: '135001.00' }, confirmed_at: '2026-11-04T09:00:00+07:00' }]
+    const text = compareBackups(v3(), n).diffs.join('\n')
+    expect(text).toMatch(/จัดสรร 2026-11 inputs/)
+    expect(text).toMatch(/จัดสรร 2026-11 confirmed_at/)
+
+    const same = v4()
+    same.allocations = [{ ...same.allocations[0], confirmed_at: '2026-11-03T14:55:23.000Z' }]
+    expect(compareBackups(v3(), same).ok).toBe(true)
   })
 
   it('rejects an invalid backup with the restore error', () => {

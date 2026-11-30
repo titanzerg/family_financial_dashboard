@@ -13,7 +13,7 @@ import type { FinanceState } from '../src/core/types'
 export interface PeriodTotal { period: string; old: number | null; new: number | null }
 export interface CompareResult { ok: boolean; diffs: string[]; totals: PeriodTotal[] }
 
-/** Timestamps are not compared, so both files are restored with the same fixed "now". */
+/** Only allocation confirmed_at is compared (as an instant); other timestamps are not, so both files are restored with the same fixed "now". */
 const FIXED_NOW = '2000-01-01T00:00:00.000Z'
 
 const MISSING_NEW = 'ไม่มีในไฟล์ใหม่'
@@ -38,6 +38,27 @@ export function compareBackups(oldJson: unknown, newJson: unknown): CompareResul
   const n = restoreJson(newJson, FIXED_NOW)
   const diffs: string[] = []
 
+  // groups
+  const oGrp = new Map(o.groups.map((g) => [g.code, g]))
+  const nGrp = new Map(n.groups.map((g) => [g.code, g]))
+  for (const code of sortedUnion(oGrp.keys(), nGrp.keys())) {
+    const a = oGrp.get(code), b = nGrp.get(code)
+    if (!a || !b) {
+      diffs.push(`กลุ่ม ${code}: ${a ? MISSING_NEW : MISSING_OLD}`)
+      continue
+    }
+    for (const f of ['name_th', 'sort_order', 'is_active', 'description'] as const) {
+      if ((a[f] ?? null) !== (b[f] ?? null)) diffs.push(`กลุ่ม ${code} ${f}: ${JSON.stringify(a[f])} → ${JSON.stringify(b[f])}`)
+    }
+  }
+
+  // periods (the set of months, including months without any balance)
+  const oPer = new Set(o.periods.map((p) => p.period))
+  const nPer = new Set(n.periods.map((p) => p.period))
+  for (const p of sortedUnion(oPer, nPer)) {
+    if (!oPer.has(p) || !nPer.has(p)) diffs.push(`รายการเดือน ${p}: ${oPer.has(p) ? MISSING_NEW : MISSING_OLD}`)
+  }
+
   // accounts
   const oAcc = new Map(o.accounts.map((a) => [a.id, a]))
   const nAcc = new Map(n.accounts.map((a) => [a.id, a]))
@@ -48,8 +69,8 @@ export function compareBackups(oldJson: unknown, newJson: unknown): CompareResul
       diffs.push(`บัญชี ${id} (${accName(id)}): ${a ? MISSING_NEW : MISSING_OLD}`)
       continue
     }
-    for (const f of ['name', 'group_code', 'role', 'is_active', 'sort_order'] as const) {
-      if (a[f] !== b[f]) diffs.push(`บัญชี ${id} ${f}: ${JSON.stringify(a[f])} → ${JSON.stringify(b[f])}`)
+    for (const f of ['name', 'group_code', 'role', 'is_active', 'sort_order', 'note'] as const) {
+      if ((a[f] ?? null) !== (b[f] ?? null)) diffs.push(`บัญชี ${id} ${f}: ${JSON.stringify(a[f])} → ${JSON.stringify(b[f])}`)
     }
   }
 
@@ -83,6 +104,11 @@ export function compareBackups(oldJson: unknown, newJson: unknown): CompareResul
       const x = stable(a.calc?.[f]), y = stable(b.calc?.[f])
       if (x !== y) diffs.push(`จัดสรร ${p} calc.${f}: ${x} → ${y}`)
     }
+    if (stable(a.inputs) !== stable(b.inputs)) diffs.push(`จัดสรร ${p} inputs: ${stable(a.inputs)} → ${stable(b.inputs)}`)
+    // restoreJson already gave naive timestamps the Bangkok offset; compare the instants
+    if (Date.parse(a.confirmed_at) !== Date.parse(b.confirmed_at)) {
+      diffs.push(`จัดสรร ${p} confirmed_at: ${a.confirmed_at} → ${b.confirmed_at}`)
+    }
   }
 
   // computed totals and changes
@@ -93,7 +119,8 @@ export function compareBackups(oldJson: unknown, newJson: unknown): CompareResul
     const a = oSum.get(p), b = nSum.get(p)
     totals.push({ period: p, old: a?.total_satang ?? null, new: b?.total_satang ?? null })
     if (!a || !b) {
-      diffs.push(`เดือน ${p}: ${a ? MISSING_NEW : MISSING_OLD}`)
+      // a month missing from the period list is already reported above
+      if (oPer.has(p) && nPer.has(p)) diffs.push(`เดือน ${p}: ${a ? MISSING_NEW : MISSING_OLD}`)
       continue
     }
     if (a.total_satang !== b.total_satang) diffs.push(`รวม ${p}: ${amt(a.total_satang)} → ${amt(b.total_satang)}`)
