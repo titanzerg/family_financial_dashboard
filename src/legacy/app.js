@@ -8,8 +8,11 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const NF = new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = (s) => (s == null ? "" : NF.format(s / 100));
+const NF0 = new Intl.NumberFormat("th-TH", { maximumFractionDigits: 0 });
+const fmtTable = (s) => s == null ? "" : (s % 100 === 0 ? NF0.format(s / 100) : NF.format(s / 100));
 const rawAmt = (s) => (s == null ? "" : (s / 100).toFixed(2));
 const signed = (s) => (s == null ? "–" : s > 0 ? "+" + fmt(s) : s < 0 ? "−" + fmt(-s) : "0.00");
+const signedTable = (s) => (s == null ? "–" : s > 0 ? "+" + fmtTable(s) : s < 0 ? "−" + fmtTable(-s) : "0");
 const GROUP_VAR = { A: "--gA", B: "--gB", C: "--gC", D: "--gD" };
 const EXTRA_VARS = ["--gE", "--gF", "--gG"];
 
@@ -26,6 +29,10 @@ function monthLabel(p, style = "short") {
   if (!p) return "–";
   const [y, m] = p.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString("th-TH", { month: style, year: "numeric" });
+}
+function monthShort(p) {
+  const [y, m] = p.split("-").map(Number);
+  return `${new Date(y, m - 1, 1).toLocaleDateString("th-TH", { month: "short" })} ${String((y + 543) % 100).padStart(2, "0")}`;
 }
 function prevMonth(p) {
   let [y, m] = p.split("-").map(Number);
@@ -150,7 +157,7 @@ function renderTable() {
   for (const p of P) {
     const s = sum.get(p);
     const del = !s.has_data && !s.allocation ? `<button class="del" data-del-period="${p}" title="ลบเดือนว่างนี้">✕</button>` : "";
-    h += `<th>${esc(monthLabel(p, "long"))}${del}</th>`;
+    h += `<th>${esc(monthShort(p))}${del}</th>`;
   }
   h += `</tr></thead><tbody>`;
 
@@ -162,11 +169,10 @@ function renderTable() {
     const hidden = accs.length - visible.length;
     const shut = S.collapsed.has(g.code);
     h += `<tr class="group-head" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(g.description)}"><button class="fold" data-fold="${g.code}" aria-expanded="${!shut}" title="${shut ? "แสดง" : "ซ่อน"}รายการบัญชีในกลุ่มนี้">${shut ? "▸" : "▾"}</button>${esc(gLabel(g))}${shut ? ` <span class="muted fold-count">(${visible.length} บัญชี)</span>` : ""}${g.is_active ? "" : ' <span class="muted">(ปิดใช้งาน)</span>'}${hidden ? ` <span class="muted">(+${hidden} บัญชีที่ซ่อน)</span>` : ""}</td>`;
-    for (const p of P) h += `<td>${fmt(sum.get(p).group_totals_satang[g.code])}</td>`;
+    for (const p of P) h += `<td>${fmtTable(sum.get(p).group_totals_satang[g.code])}</td>`;
     h += `</tr>`;
     for (const a of shut ? [] : visible) {
-      const role = a.role ? ` <span class="badge" title="${esc(d.roles[a.role].desc)}">${roleLabel(a.role)}</span>` : "";
-      h += `<tr class="acc ${a.is_active ? "" : "inactive"}" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(a.note || "")}">${esc(a.name)}${role}</td>`;
+      h += `<tr class="acc ${a.is_active ? "" : "inactive"}" style="--gc:${gcolor(g.code)}"><td class="name" title="${esc(a.note || "")}">${esc(a.name)}</td>`;
       for (const p of P) {
         const e = bal.get(bkey(a.id, p));
         const st = cellStatus(a, p, e);
@@ -177,18 +183,18 @@ function renderTable() {
         }
         if (e?.note) title += (title ? "\n" : "") + "หมายเหตุ: " + e.note;
         const ph = st === "not_yet" ? "ยังไม่มี" : st === "closed" ? "" : "—";
-        h += `<td class="cell ${st}${e?.note ? " has-note" : ""}${e && e.amount_satang < 0 ? " neg" : ""}" title="${esc(title)}"><input inputmode="decimal" data-key="${bkey(a.id, p)}" data-a="${a.id}" data-p="${p}" value="${esc(fmt(e?.amount_satang))}" data-raw="${rawAmt(e?.amount_satang)}" placeholder="${ph}" aria-label="${esc(a.name)} ${p}">${lhTransferNote(a, sum.get(p))}</td>`;
+        h += `<td class="cell ${st}${e?.note ? " has-note" : ""}${e && e.amount_satang < 0 ? " neg" : ""}" title="${esc(title)}"><input inputmode="decimal" data-key="${bkey(a.id, p)}" data-a="${a.id}" data-p="${p}" value="${esc(fmtTable(e?.amount_satang))}" data-raw="${rawAmt(e?.amount_satang)}" placeholder="${ph}" aria-label="${esc(a.name)} ${p}">${lhTransferNote(a, sum.get(p))}</td>`;
       }
       h += `</tr>`;
     }
   }
   h += `</tbody><tfoot><tr class="total"><td class="name">รวมสินทรัพย์</td>`;
-  for (const p of P) h += `<td>${fmt(sum.get(p).total_satang) || "–"}</td>`;
+  for (const p of P) h += `<td>${fmtTable(sum.get(p).total_satang) || "–"}</td>`;
   h += `</tr><tr class="change"><td class="name">เปลี่ยนแปลงจากเดือนก่อนหน้า</td>`;
   for (const p of P) {
     const s = sum.get(p);
     h += s.prev_period
-      ? `<td>${signed(s.change_satang)}<span class="vs">เทียบ ${esc(monthLabel(s.prev_period))}</span></td>`
+      ? `<td>${signedTable(s.change_satang)}<span class="vs">เทียบ ${esc(monthLabel(s.prev_period))}</span></td>`
       : `<td class="muted">${s.has_data ? "เดือนแรก" : "–"}</td>`;
   }
   h += `</tr><tr class="plan"><td class="name">จัดสรรเงินเดือน<span class="vs">เงินเดือนที่เข้าปลายเดือนก่อนหน้า</span></td>`;
@@ -247,7 +253,7 @@ function setupTableEvents() {
     const td = i.closest("td");
     const isAuto = td.classList.contains("carried") || td.classList.contains("allocated");
     const same = norm === i.dataset.raw || (norm !== "" && i.dataset.raw !== "" && Number(norm) === Number(i.dataset.raw));
-    const restore = () => { i.value = i.dataset.raw === "" ? "" : NF.format(Number(i.dataset.raw)); };
+    const restore = () => { i.value = i.dataset.raw === "" ? "" : fmtTable(Math.round(Number(i.dataset.raw) * 100)); };
     if (!dirty || (same && !isAuto)) return restore();
     if (norm === "" && i.dataset.raw !== "" && !confirm(`ล้างยอดของช่องนี้ (กลับเป็น “ยังไม่บันทึก”)?`)) return restore();
     const w = editWarnings(i.dataset.a, i.dataset.p);
@@ -579,7 +585,7 @@ function renderDashboard() {
       const pe = prev ? bal.get(bkey(a.id, prev.period)) : null;
       const verified = e && e.source !== "carried" ? s.period : carriedFrom(a.id, s.period, bal);
       const mark = e?.source === "carried" ? ' <span style="color:var(--carried)" title="ยอดยกมา">↻</span>' : e?.source === "allocated" ? ' <span style="color:var(--transfer)" title="ระบบเติมจากการจัดสรร">⇄</span>' : "";
-      h += `<tr><td>${esc(a.name)}${a.role ? ` <span class="badge">${roleLabel(a.role)}</span>` : ""}</td>
+      h += `<tr><td>${esc(a.name)}</td>
         <td class="num">${e ? fmt(e.amount_satang) + mark : '<span class="muted">ไม่มีข้อมูล</span>'}</td>
         <td class="num muted">${e && pe ? signed(e.amount_satang - pe.amount_satang) : ""}</td>
         <td class="muted">${verified ? esc(monthLabel(verified)) : "–"}</td></tr>`;

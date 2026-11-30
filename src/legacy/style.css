@@ -1,19 +1,10 @@
 :root {
-  --bg: #f6f7f9; --surface: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb;
-  --accent: #2f5d8a; --accent-soft: #e8eff6; --warn: #b7791f; --warn-soft: #fdf6e7;
-  --carried: #6b5ca5; --carried-soft: #f1eef9;
-  --gA: #3b6ea5; --gB: #2f8a7a; --gC: #8a6d2f; --gD: #7a4f8a; --gE: #a5503b; --gF: #4f7a3a; --gG: #5a5f6e;
-  --transfer: #1f7a5a; --transfer-soft: #e6f4ee; --auto: #4a6378; --auto-soft: #eef2f6; --neg: #b03a3a; --neg-soft: #fbeaea;
+  --bg: #fbf7ef; --surface: #ffffff; --text: #2b2a33; --muted: #6a6670; --line: #ece6d8;
+  --accent: #3a6a98; --accent-soft: #e6eef7; --warn: #8f5f12; --warn-soft: #fdf3dc;
+  --carried: #6350a0; --carried-soft: #f1edfa;
+  --gA: #3a6a98; --gB: #2a7767; --gC: #8a6a1c; --gD: #7a5496; --gE: #a65a45; --gF: #4f7a3a; --gG: #5f6070;
+  --transfer: #1f7a5a; --transfer-soft: #e3f4ec; --auto: #4a6378; --auto-soft: #ecf1f5; --neg: #b03a3a; --neg-soft: #fbe9e7;
   --font: "Sarabun", "Noto Sans Thai", "Thonburi", system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14171c; --surface: #1d2129; --text: #e6e8ec; --muted: #9aa1ad; --line: #2e333d;
-    --accent: #7fb0e0; --accent-soft: #23303f; --warn: #e0b060; --warn-soft: #3a3020;
-    --carried: #b3a5e8; --carried-soft: #2b2740;
-    --gA: #6f9fd6; --gB: #5cbfae; --gC: #c9a35a; --gD: #b38ac4; --gE: #d98a72; --gF: #8fc070; --gG: #9aa1ad;
-    --transfer: #6fcfa5; --transfer-soft: #1d3329; --auto: #a9bfd3; --auto-soft: #222c36; --neg: #f08a8a; --neg-soft: #3a2222;
-  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
@@ -31,7 +22,6 @@ main { padding: 16px 20px 60px; max-width: 1600px; margin: 0 auto; }
 input, select, button, .btn { font: inherit; color: inherit; }
 input, select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
 button, .btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; text-decoration: none; display: inline-block; }
-@media (prefers-color-scheme: dark) { button, .btn { color: #10161e; } }
 button.ghost { background: none; color: var(--accent); border: 1px solid var(--line); padding: 3px 8px; }
 button.ghost:disabled { opacity: .35; cursor: default; }
 .hint { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
