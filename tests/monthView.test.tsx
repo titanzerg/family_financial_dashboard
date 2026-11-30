@@ -297,3 +297,30 @@ test('a failed save keeps the typed value in the field and shows the error', asy
   expect(api.applyChangesRemote).toHaveBeenCalledTimes(1)
   expect(screen.getByLabelText('เงินเก็บ 2026-12')).toHaveValue('500')
 })
+
+test('editing a second field while the first save is in flight queues it: both saved, no error', async () => {
+  const user = userEvent.setup()
+  const { state, b, c } = fixture()
+  const { api, mem } = renderWithFinance(<MonthView />, state, { route: '/balances?m=2026-12' })
+  let release!: () => void
+  const gate = new Promise<void>((r) => { release = r })
+  const apply = api.applyChangesRemote.getMockImplementation()!
+  api.applyChangesRemote.mockImplementationOnce(async (cs) => {
+    await gate // the first save is slow
+    await apply(cs)
+  })
+  const ib = await screen.findByLabelText('เงินเก็บ 2026-12')
+  await user.click(ib)
+  await user.keyboard('1000')
+  await user.click(screen.getByLabelText('stock 2026-12')) // blur → save 1 starts and waits
+  await user.keyboard('2000') // the raw value is selected on focus, so typing replaces it
+  await user.tab() // blur → save 2 while save 1 is still in flight
+  expect(api.applyChangesRemote).toHaveBeenCalledTimes(1)
+  release()
+  await waitFor(() => expect(api.applyChangesRemote).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(screen.getByLabelText('stock 2026-12')).toHaveValue('2,000.00'))
+  expect(screen.getByLabelText('เงินเก็บ 2026-12')).toHaveValue('1,000.00')
+  expect(bal(mem.state, b, '2026-12')?.amount_satang).toBe(100_000)
+  expect(bal(mem.state, c, '2026-12')?.amount_satang).toBe(200_000)
+  expect(screen.queryByRole('alert')).toBeNull()
+})

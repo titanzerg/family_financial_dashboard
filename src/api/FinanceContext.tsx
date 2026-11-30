@@ -27,6 +27,8 @@ interface FinanceValue {
   pending: boolean
 }
 
+const BUSY_MSG = 'กำลังบันทึกรายการก่อนหน้า กรุณารอสักครู่แล้วลองใหม่'
+
 const FinanceContext = createContext<FinanceValue | null>(null)
 
 /**
@@ -36,8 +38,11 @@ const FinanceContext = createContext<FinanceValue | null>(null)
 export function FinanceProvider({ api = defaultApi, children }: { api?: FinanceApi; children: ReactNode }) {
   const qc = useQueryClient()
   const toast = useToast()
+  // Writes run one at a time, in call order: a write that arrives while another is in flight
+  // waits for it (each still loads fresh state), so quick successive edits are all saved.
   const [pending, setPending] = useState(false)
-  const busy = useRef(false)
+  const queued = useRef(0) // writes started or waiting
+  const tail = useRef<Promise<unknown>>(Promise.resolve())
 
   const query = useQuery({
     queryKey: financeKey,
@@ -46,47 +51,57 @@ export function FinanceProvider({ api = defaultApi, children }: { api?: FinanceA
     staleTime: 10_000,
   })
 
-  const guarded = useCallback(
-    async <R,>(fn: () => Promise<R | undefined>): Promise<R | undefined> => {
-      if (busy.current) return undefined
-      busy.current = true
+  const enqueue = useCallback(
+    <R,>(fn: () => Promise<R | undefined>): Promise<R | undefined> => {
+      queued.current += 1
       setPending(true)
-      try {
-        return await fn()
-      } catch (e) {
-        toast.show(e instanceof ValidationError ? e.message : errorMessage(e), true)
-        return undefined
-      } finally {
-        busy.current = false
-        setPending(false)
-      }
+      const job = tail.current.then(async () => {
+        try {
+          return await fn()
+        } catch (e) {
+          toast.show(e instanceof ValidationError ? e.message : errorMessage(e), true)
+          return undefined
+        } finally {
+          queued.current -= 1
+          if (queued.current === 0) setPending(false)
+        }
+      })
+      tail.current = job
+      return job
     },
     [toast],
   )
 
   const run = useCallback(
     <T,>(op: (s: FinanceState) => OpResult<T>, okMsg?: OkMsg<T>) =>
-      guarded<T>(async () => {
+      enqueue<T>(async () => {
         const fresh = await api.loadState()
-        const { changes, result } = op(fresh) // ValidationError -> caught in guarded
+        const { changes, result } = op(fresh) // ValidationError -> caught in enqueue
         await api.applyChangesRemote(changes)
         qc.setQueryData(financeKey, applyChanges(fresh, changes))
         void qc.invalidateQueries({ queryKey: financeKey })
         if (okMsg) toast.show(typeof okMsg === 'function' ? okMsg(result) : okMsg)
         return result
       }),
-    [api, guarded, qc, toast],
+    [api, enqueue, qc, toast],
   )
 
+  // Replacing everything is refused (not queued) while other writes are pending: the queued
+  // edits were made against the data being replaced.
   const replaceAll = useCallback(
-    async (s: FinanceState) =>
-      (await guarded<boolean>(async () => {
+    async (s: FinanceState) => {
+      if (queued.current > 0) {
+        toast.show(BUSY_MSG, true)
+        return false
+      }
+      return (await enqueue<boolean>(async () => {
         await api.replaceAllRemote(s)
         qc.setQueryData(financeKey, s)
         void qc.invalidateQueries({ queryKey: financeKey })
         return true
-      })) ?? false,
-    [api, guarded, qc],
+      })) ?? false
+    },
+    [api, enqueue, qc, toast],
   )
 
   const value = useMemo<FinanceValue>(

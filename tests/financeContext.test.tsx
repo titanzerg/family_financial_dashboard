@@ -113,3 +113,84 @@ test('successful run updates the cache with the applied changes', async () => {
   })
   await waitFor(() => expect((qc.getQueryData(['finance']) as FinanceState).periods).toEqual([]))
 })
+
+test('run queues behind an in-flight run (FIFO), each on fresh state; pending until the queue drains', async () => {
+  const order: string[] = []
+  let release!: () => void
+  const gate = new Promise<void>((r) => { release = r })
+  let calls = 0
+  const api: FinanceApi = {
+    loadState: vi.fn(async () => S1),
+    applyChangesRemote: vi.fn(async () => {
+      calls += 1
+      if (calls === 1) await gate
+    }),
+    replaceAllRemote: vi.fn(),
+  }
+  setup(api)
+  await waitFor(() => expect(screen.getByTestId('periods')).toHaveTextContent('2026-01'))
+  vi.mocked(api.loadState).mockClear()
+  const op = (name: string) => (s: FinanceState): OpResult<string> => {
+    order.push(name)
+    expect(s).toBe(S1)
+    return okOp()
+  }
+  let p1!: Promise<unknown>, p2!: Promise<unknown>, p3!: Promise<unknown>
+  act(() => {
+    p1 = ctx.run(op('first'))
+    p2 = ctx.run(op('second'))
+    p3 = ctx.run(op('third'))
+  })
+  await waitFor(() => expect(order).toEqual(['first']))
+  expect(ctx.pending).toBe(true)
+  await act(async () => {
+    release()
+    expect(await Promise.all([p1, p2, p3])).toEqual(['done', 'done', 'done'])
+  })
+  expect(order).toEqual(['first', 'second', 'third'])
+  expect(vi.mocked(api.loadState).mock.calls.length).toBeGreaterThanOrEqual(3) // + refetches
+  expect(api.applyChangesRemote).toHaveBeenCalledTimes(3)
+  await waitFor(() => expect(ctx.pending).toBe(false))
+})
+
+test('a failed queued run does not stop the next one', async () => {
+  const api: FinanceApi = {
+    loadState: vi.fn(async () => S1),
+    applyChangesRemote: vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue(undefined),
+    replaceAllRemote: vi.fn(),
+  }
+  setup(api)
+  await waitFor(() => expect(screen.getByTestId('periods')).toHaveTextContent('2026-01'))
+  let r: unknown[] = []
+  await act(async () => {
+    r = await Promise.all([ctx.run(okOp), ctx.run(okOp)])
+  })
+  expect(r).toEqual([undefined, 'done'])
+})
+
+test('replaceAll while busy is refused with a toast', async () => {
+  let release!: () => void
+  const gate = new Promise<void>((r) => { release = r })
+  const api: FinanceApi = {
+    loadState: vi.fn(async () => S1),
+    applyChangesRemote: vi.fn(() => gate),
+    replaceAllRemote: vi.fn(),
+  }
+  setup(api)
+  await waitFor(() => expect(screen.getByTestId('periods')).toHaveTextContent('2026-01'))
+  let p!: Promise<unknown>
+  act(() => {
+    p = ctx.run(okOp)
+  })
+  let ok: boolean | undefined
+  await act(async () => {
+    ok = await ctx.replaceAll(S2)
+  })
+  expect(ok).toBe(false)
+  expect(api.replaceAllRemote).not.toHaveBeenCalled()
+  expect(await screen.findByText('กำลังบันทึกรายการก่อนหน้า กรุณารอสักครู่แล้วลองใหม่')).toBeInTheDocument()
+  await act(async () => {
+    release()
+    await p
+  })
+})
