@@ -23,6 +23,28 @@ begin
   end loop;
 end $$;
 
+-- A table, sequence or function created later (e.g. by a supabase/updates/*.sql file) gets no anon
+-- privileges by default. Created inside this transaction, so it is rolled back with everything else.
+create table public.zz_later (id serial primary key, secret text);
+create function public.zz_later_fn() returns int language sql as 'select 1';
+do $$
+begin
+  if has_table_privilege('anon', 'public.zz_later', 'select')
+     or has_table_privilege('anon', 'public.zz_later', 'insert') then
+    raise exception 'anon has privileges on a table created after the schema';
+  end if;
+  if has_sequence_privilege('anon', 'public.zz_later_id_seq', 'usage') then
+    raise exception 'anon has privileges on a sequence created after the schema';
+  end if;
+  -- (PUBLIC keeps PostgreSQL's built-in execute; schema.sql revokes it per function)
+  if exists (select from pg_proc p, aclexplode(p.proacl) x
+             where p.oid = 'public.zz_later_fn()'::regprocedure and x.grantee = 'anon'::regrole) then
+    raise exception 'anon got execute on a function created after the schema';
+  end if;
+end $$;
+drop function public.zz_later_fn();
+drop table public.zz_later;
+
 -- The 4 default groups are seeded.
 do $$
 begin

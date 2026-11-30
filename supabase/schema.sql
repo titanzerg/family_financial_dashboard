@@ -320,6 +320,16 @@ grant execute on function public.replace_all(jsonb) to authenticated;
 grant execute on function public.sheet_export(text) to anon, authenticated;
 -- RLS already returns nothing to anon; also take away the table privileges Supabase grants by default
 revoke all on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon;
+-- Objects created later (by postgres, e.g. a supabase/updates/*.sql file) start with no anon
+-- privileges either; Supabase's own defaults would grant anon everything. authenticated keeps the
+-- defaults: the app needs them, and RLS decides what a signed-in user sees.
+-- Every new table in a supabase/updates/*.sql file MUST also `enable row level security`
+-- and get a household-member policy like the ones below. Every new function MUST also
+-- `revoke execute ... from public` (PostgreSQL's built-in PUBLIC execute cannot be removed per schema).
+alter default privileges for role postgres in schema public revoke all on tables from anon;
+alter default privileges for role postgres in schema public revoke all on sequences from anon;
+alter default privileges for role postgres in schema public revoke all on functions from anon;
 
 -- ─────────────────────────────────────────────────────────────
 -- Row Level Security
