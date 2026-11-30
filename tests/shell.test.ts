@@ -88,6 +88,8 @@ describe('startShell', () => {
     for (const tab of ['ตารางรายเดือน', 'แดชบอร์ด', 'จัดการบัญชี', 'สำรอง / ส่งออก', 'ออกจากระบบ']) expect(html).toContain(tab)
     expect(html).not.toContain('ประวัติการแก้ไข')
     expect(html).not.toContain('/api/export/')
+    expect(html).not.toContain('ระบบสำรองฐานข้อมูลอัตโนมัติ') // no server backups on the cloud app
+    expect(html).toContain('ระบบจะดาวน์โหลดข้อมูลปัจจุบันเก็บไว้ให้ก่อนเสมอ')
     expect(root.textContent).toContain('wife@example.com')
   })
 
@@ -135,25 +137,71 @@ describe('createDownloads', () => {
     expect(JSON.parse(save.mock.calls[2][1]).format).toBe('family-finance-dashboard/backup')
   })
 
-  it('a failed load becomes an Error with Thai text', async () => {
-    const dl = createDownloads(async () => { throw new Error('Failed to fetch') }, vi.fn())
-    await expect(dl.backupJson()).rejects.toThrow(/อินเทอร์เน็ต|ไม่สำเร็จ/)
+  it('a failed load (through the adapter snapshot) becomes an Error with Thai text; nothing is saved', async () => {
+    const api = createLegacyApi({
+      loadState: async () => { throw new Error('Failed to fetch') },
+      applyChangesRemote: vi.fn(), replaceAllRemote: vi.fn(),
+    })
+    const save = vi.fn()
+    await expect(createDownloads(api.snapshot, save).backupJson()).rejects.toThrow('ไม่มีการเชื่อมต่ออินเทอร์เน็ต')
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('a download issued right after a slow write includes that write (same FIFO queue)', async () => {
+    const mem = new Mem(emptyState())
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    const api = createLegacyApi({
+      loadState: async () => structuredClone(mem.state),
+      applyChangesRemote: async (c: ChangeSet) => { await gate; mem.apply(structuredClone(c)) },
+      replaceAllRemote: vi.fn(),
+    })
+    const save = vi.fn()
+    const write = api('POST', '/api/accounts', { name: 'บัญชีช้า', group_code: 'A' })
+    const download = createDownloads(api.snapshot, save).backupJson()
+    await flush()
+    expect(save).not.toHaveBeenCalled() // still waiting behind the write
+    release()
+    await write
+    await download
+    expect(JSON.parse(save.mock.calls[0][1]).accounts.map((a: { name: string }) => a.name)).toContain('บัญชีช้า')
   })
 })
 
+/** Injects the original markup and starts app.js against `api`; resolves once the table is drawn. */
+async function startLegacy(api: (m: string, u: string, b?: unknown) => Promise<unknown>, helpers: Parameters<typeof startApp>[1]) {
+  document.body.innerHTML = LEGACY_MARKUP
+  // jsdom has no named form controls (form.period); browsers do and app.js uses them
+  for (const f of document.forms)
+    for (const c of [...f.elements] as HTMLInputElement[])
+      if (c.name && !(c.name in f)) Object.defineProperty(f, c.name, { get: () => f.elements.namedItem(c.name) })
+  startApp(api, helpers)
+  await vi.waitFor(() => expect(document.querySelector('table.grid')).not.toBeNull())
+}
+
+function chooseRestoreFile(json: unknown) {
+  const input = document.querySelector<HTMLInputElement>('#restore-file')!
+  const file = { name: 'old.json', text: async () => JSON.stringify(json) }
+  Object.defineProperty(input, 'files', { value: [file], configurable: true })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+async function seededApi() {
+  const mem = new Mem(emptyState())
+  const real = createLegacyApi({
+    loadState: async () => structuredClone(mem.state),
+    applyChangesRemote: async (c: ChangeSet) => mem.apply(structuredClone(c)),
+    replaceAllRemote: async (s: FinanceState) => { mem.state = structuredClone(s) },
+  })
+  const { id } = (await real('POST', '/api/accounts', { name: 'เงินเดือน', group_code: 'A' })) as { id: string }
+  await real('POST', '/api/periods', { period: '2026-10', carry_groups: [] })
+  await real('PUT', '/api/balances', { account_id: id, period: '2026-10', amount: '1000' })
+  return { real, backup: exportJson(mem.state) }
+}
+
 describe('legacy app.js data tab', () => {
   it('restore flow downloads the current backup before calling POST /api/restore', async () => {
-    const mem = new Mem(emptyState())
-    const real = createLegacyApi({
-      loadState: async () => structuredClone(mem.state),
-      applyChangesRemote: async (c: ChangeSet) => mem.apply(structuredClone(c)),
-      replaceAllRemote: async (s: FinanceState) => { mem.state = structuredClone(s) },
-    })
-    const { id } = (await real('POST', '/api/accounts', { name: 'เงินเดือน', group_code: 'A' })) as { id: string }
-    await real('POST', '/api/periods', { period: '2026-10', carry_groups: [] })
-    await real('PUT', '/api/balances', { account_id: id, period: '2026-10', amount: '1000' })
-    const backup = exportJson(mem.state)
-
+    const { real, backup } = await seededApi()
     const order: string[] = []
     let loads = 0 // GET /api/state answers whose render has run
     const api = vi.fn((m: string, u: string, b?: unknown) => {
@@ -175,18 +223,8 @@ describe('legacy app.js data tab', () => {
       },
     }
     vi.stubGlobal('confirm', vi.fn(() => true))
-    document.body.innerHTML = LEGACY_MARKUP
-    // jsdom has no named form controls (form.period); browsers do and app.js uses them
-    for (const f of document.forms)
-      for (const c of [...f.elements] as HTMLInputElement[])
-        if (c.name && !(c.name in f)) Object.defineProperty(f, c.name, { get: () => f.elements.namedItem(c.name) })
-    startApp(api, helpers)
-    await vi.waitFor(() => expect(document.querySelector('table.grid')).not.toBeNull())
-
-    const input = document.querySelector<HTMLInputElement>('#restore-file')!
-    const file = { name: 'old.json', text: async () => JSON.stringify(backup) }
-    Object.defineProperty(input, 'files', { value: [file], configurable: true })
-    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await startLegacy(api, helpers)
+    chooseRestoreFile(backup)
     await vi.waitFor(() => expect(order).toContain('POST /api/restore'))
 
     expect(confirm).toHaveBeenCalledTimes(1)
@@ -205,5 +243,40 @@ describe('legacy app.js data tab', () => {
     expect(helpers.download.backupJson).toHaveBeenCalledTimes(3)
     document.querySelector<HTMLAnchorElement>('#sign-out')!.click()
     expect(helpers.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('if the pre-restore download fails, POST /api/restore is never sent and the error is toasted', async () => {
+    const { real, backup } = await seededApi()
+    const sent: string[] = []
+    const api = vi.fn((m: string, u: string, b?: unknown) => {
+      sent.push(`${m} ${u}`)
+      return real(m, u, b)
+    })
+    const fail = new Error('ไม่มีการเชื่อมต่ออินเทอร์เน็ต — ต้องออนไลน์เพื่อโหลดและบันทึกข้อมูล')
+    const helpers = {
+      signOut: vi.fn(),
+      download: { monthlyCsv: vi.fn(), balancesCsv: vi.fn(), backupJson: vi.fn(async () => { throw fail }) },
+    }
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    // app.js's run() rethrows after toasting (as the original does), so the rejection is unhandled there;
+    // capture it here instead of letting it fail the run
+    const saved = process.listeners('unhandledRejection')
+    process.removeAllListeners('unhandledRejection')
+    const unhandled: unknown[] = []
+    process.on('unhandledRejection', (r) => unhandled.push(r))
+    try {
+      await startLegacy(api, helpers)
+      chooseRestoreFile(backup)
+      await vi.waitFor(() => expect(document.querySelector('#toast')!.className).toBe('show error'))
+      expect(document.querySelector('#toast')!.textContent).toBe(fail.message)
+      await flush()
+      await flush()
+      expect(helpers.download.backupJson).toHaveBeenCalledTimes(1)
+      expect(sent).not.toContain('POST /api/restore')
+      expect(unhandled).toEqual([fail])
+    } finally {
+      process.removeAllListeners('unhandledRejection')
+      for (const l of saved) process.on('unhandledRejection', l)
+    }
   })
 })

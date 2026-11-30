@@ -99,7 +99,12 @@ async function remote<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
-export function createLegacyApi(deps: LegacyDeps): (method: string, url: string, body?: unknown) => Promise<unknown> {
+/** app.js's api(), plus snapshot(): fresh state read in the same FIFO queue (for downloads). */
+export type LegacyApi = ((method: string, url: string, body?: unknown) => Promise<unknown>) & {
+  snapshot(): Promise<FinanceState>
+}
+
+export function createLegacyApi(deps: LegacyDeps): LegacyApi {
   const ctx: Ctx = {
     deps,
     remote,
@@ -112,8 +117,13 @@ export function createLegacyApi(deps: LegacyDeps): (method: string, url: string,
   }
   // FIFO: each call starts after the previous one settles; the chain itself never rejects.
   let queue: Promise<unknown> = Promise.resolve()
+  const enqueue = <T>(f: () => Promise<T>): Promise<T> => {
+    const run = queue.then(f)
+    queue = run.then(() => undefined, () => undefined)
+    return run
+  }
 
-  return (method, url, body) => {
+  const api = (method: string, url: string, body?: unknown): Promise<unknown> => {
     const path = url.split('?')[0]
     let hit: { h: Handler; m: string[] } | null = null
     for (const [meth, re, h] of ROUTES) {
@@ -127,7 +137,7 @@ export function createLegacyApi(deps: LegacyDeps): (method: string, url: string,
     const { h, m } = hit
     // like fetch + JSON: the handler sees a plain JSON copy of the body, app.js a plain JSON result
     const b: Body = body == null ? {} : JSON.parse(JSON.stringify(body))
-    const run = queue.then(async () => {
+    return enqueue(async () => {
       try {
         return JSON.parse(JSON.stringify(await h(m, b, ctx)))
       } catch (e) {
@@ -135,7 +145,7 @@ export function createLegacyApi(deps: LegacyDeps): (method: string, url: string,
         throw e
       }
     })
-    queue = run.then(() => undefined, () => undefined)
-    return run
   }
+  // runs after every call made before it, so a download includes writes still in the queue
+  return Object.assign(api, { snapshot: () => enqueue(() => ctx.load()) })
 }

@@ -80,30 +80,27 @@ function stamp(d: Date): string {
 
 const CSV = 'text/csv;charset=utf-8'
 
-/** The data-tab downloads, always from freshly loaded state; same file names as server.py. */
+/**
+ * The data-tab downloads, always from freshly loaded state; same file names as server.py.
+ * `load` is the adapter's queued snapshot(), so pending writes are included; its errors
+ * already carry the Thai text.
+ */
 export function createDownloads(
-  load: () => Promise<FinanceState> = () => loadState(),
+  load: () => Promise<FinanceState>,
   save: (filename: string, text: string, mime: string) => void = downloadText,
   now: () => Date = () => new Date(),
 ): AppHelpers['download'] {
-  const fresh = async () => {
-    try {
-      return await load()
-    } catch (e) {
-      throw new Error(errorMessage(e))
-    }
-  }
   return {
     async monthlyCsv() {
-      const s = await fresh()
+      const s = await load()
       save(`monthly-summary-${stamp(now())}.csv`, toCsv(exportWideRows(s)), CSV)
     },
     async balancesCsv() {
-      const s = await fresh()
+      const s = await load()
       save(`balances-${stamp(now())}.csv`, toCsv(exportLongRows(s)), CSV)
     },
     async backupJson() {
-      const s = await fresh()
+      const s = await load()
       save(`finance-backup-${stamp(now())}.json`, JSON.stringify(exportJson(s), null, 1), 'application/json')
     },
   }
@@ -197,10 +194,8 @@ export async function startShell(root: HTMLElement, deps: Partial<ShellDeps> = {
     root.innerHTML = LEGACY_MARKUP
     const who = root.querySelector('#user-email')
     if (who) who.textContent = email
-    d.startApp(createLegacyApi({ loadState: () => loadState(), applyChangesRemote, replaceAllRemote }), {
-      signOut: () => void signOut(),
-      download: createDownloads(),
-    })
+    const api = createLegacyApi({ loadState: () => loadState(), applyChangesRemote, replaceAllRemote })
+    d.startApp(api, { signOut: () => void signOut(), download: createDownloads(api.snapshot) })
   }
   await check()
 }

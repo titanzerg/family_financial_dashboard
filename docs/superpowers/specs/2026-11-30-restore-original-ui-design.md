@@ -30,7 +30,10 @@ The owner chose A.
 - **Data tab** (Claude's calls, because the old cards depended on files stored on the server):
   - The 3 export links download the CSV/JSON in the browser, with the same file names.
   - The "สำรองฐานข้อมูล" card becomes "ดาวน์โหลดไฟล์สำรอง (JSON)", plus one line pointing to the daily Google Sheet. The server backup file list is removed.
-  - Restore keeps its confirm text. "ระบบจะสำรองไว้ให้ก่อน" now means the browser downloads the current data as JSON before replacing it.
+  - Restore keeps its confirm text. "ระบบจะสำรองไว้ให้ก่อน" now means the browser downloads the current data as JSON before replacing it. If that download fails, nothing is restored.
+  - The restore card's line becomes "ข้อมูลปัจจุบันจะถูกแทนที่ทั้งหมด — ระบบจะดาวน์โหลดข้อมูลปัจจุบันเก็บไว้ให้ก่อนเสมอ" (was "…ระบบจะสำรองฐานข้อมูลปัจจุบันให้ก่อนเสมอ"), because there is no server-side database backup.
+  - Downloads read the data through the adapter's queue, so they include writes that are still pending.
+- **Accounts tab:** the hint drops "(ระบบสำรองฐานข้อมูลอัตโนมัติก่อนย้ายกลุ่ม/ปิดใช้งาน)", because the cloud app makes no automatic server backups. The rest of the hint is unchanged.
   - The "ประวัติการแก้ไข" card is removed, because there is no audit log (decided in the first design).
 - **Sign-in.**
   - A small page in the old style: app title and a "เข้าสู่ระบบด้วย Google" button.
