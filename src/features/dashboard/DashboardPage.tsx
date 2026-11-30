@@ -42,6 +42,8 @@ export default function DashboardPage() {
   const [lo, hi] = LH_RESERVE_RANGE_SATANG
   const maxAbs = Math.max(1, ...m.groups.map((g) => Math.abs(g.satang ?? 0)))
   const al = m.allocation
+  const lhGroup = state.accounts.find((a) => a.role === 'LH')?.group_code
+  const lhBorder = lhGroup ? groupColor(lhGroup, state.groups).row : ''
 
   return (
     <div className="mx-auto max-w-5xl space-y-3 p-4">
@@ -81,7 +83,7 @@ export default function DashboardPage() {
         </Card>
 
         <div className="grid gap-3 content-start">
-          <Card id="lh" title={`LH · ${monthLabel(sel)}`}>
+          <Card id="lh" title={`LH · ${monthLabel(sel)}`} className={`border-t-4 ${lhBorder}`}>
             <div className="text-2xl font-bold">{m.lh.satang !== null ? `฿${fmt(m.lh.satang)}` : '–'}</div>
             <p className="mt-1 text-xs text-stone-500">
               {m.lh.exists

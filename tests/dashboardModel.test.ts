@@ -1,5 +1,6 @@
 import { createAccount, updateAccount } from '../src/core/accounts'
 import { setBalance } from '../src/core/balances'
+import { monthLabel } from '../src/core/period'
 import { emptyState } from '../src/core/draft'
 import { dashboardModel } from '../src/features/dashboard/dashboardModel'
 import { Mem } from './helpers'
@@ -67,13 +68,20 @@ describe('dashboardModel', () => {
     ])
   })
 
-  it('carried and allocated notices and prev incomplete', () => {
+  it('carried, allocated and previous-incomplete notices use the exact texts', () => {
     const { mem, a, b, set } = setup()
-    set(a, '2026-09', '100')
-    set(b, '2026-10', '100')
-    const m = dashboardModel(mem.state, null)
-    expect(m.notices[0]).toBe('เดือนนี้ยังไม่ได้กรอก 1 บัญชี (ออมทรัพย์) — ยอดรวมจึงยังไม่ครบ')
-    expect(m.notices.some((n) => n.startsWith('เดือนที่ใช้เปรียบเทียบ ('))).toBe(false)
+    const c = mem.do((s) => createAccount(s, 'ทอง', 'C'))
+    set(a, '2026-08', '100'); set(b, '2026-08', '100')
+    set(a, '2026-09', '100') // b missing in September
+    set(a, '2026-10', '100')
+    const row = (account_id: string, source: 'carried' | 'allocated') =>
+      ({ account_id, period: '2026-10', amount_satang: 10000, source, note: null, updated_at: '2026-10-01T00:00:00.000Z' })
+    mem.apply({ upsert_balances: [row(b, 'carried'), row(c, 'allocated')] })
+    expect(dashboardModel(mem.state, null).notices).toEqual([
+      'มี 1 บัญชีที่ใช้ยอดยกมาจากเดือนก่อน (หุ้น) — ยังไม่ใช่ยอดที่ตรวจใหม่',
+      'มี 1 บัญชีที่ระบบเติมให้จากการจัดสรรเงินเดือน — ควรเทียบกับแอปธนาคาร',
+      `เดือนที่ใช้เปรียบเทียบ (${monthLabel('2026-09')}) มีข้อมูลไม่ครบ 1 บัญชี`,
+    ])
   })
 
   it('account rows carry delta and last verified month', () => {
