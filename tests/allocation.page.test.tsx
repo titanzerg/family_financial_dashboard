@@ -220,3 +220,22 @@ test('without a period: the latest month if it has no allocation, else the month
   page('/alloc')
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(monthLabel('2026-11', 'long'))
 })
+
+test('Review Focus #5: a double click on ลบการจัดสรร deletes once and shows no error', async () => {
+  mem.do((s) => confirmAllocation(s, '2026-11', NORMAL))
+  const { user, api } = page()
+  await screen.findByRole('heading', { level: 1 })
+  const del = screen.getByRole('button', { name: 'ลบการจัดสรร' })
+  await user.dblClick(del) // the second click must not open a second confirm
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  const ok = within(await screen.findByRole('dialog')).getByRole('button', { name: 'ตกลง' })
+  // confirm, then click delete again before the navigation away has committed
+  await user.pointer([{ keys: '[MouseLeft]', target: ok }, ...Array(4).fill({ keys: '[MouseLeft]', target: del })])
+  const again = screen.queryByRole('dialog')
+  if (again) await user.click(within(again).getByRole('button', { name: 'ตกลง' }))
+  await waitFor(() => expect(loc()).toBe('/balances?m=2026-11'))
+  await screen.findByText('ลบการจัดสรรแล้ว')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(api.applyChangesRemote).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('เดือนนี้ยังไม่มีการจัดสรรเงินเดือน')).toBeNull()
+})

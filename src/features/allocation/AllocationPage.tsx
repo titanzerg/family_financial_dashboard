@@ -133,41 +133,47 @@ function Wizard({ period, state }: { period: string; state: FinanceState }) {
     ? preview.rows.filter((r) => isChanged(rowValue(r), r.existing ? r.existing.amount_satang : null)).length
     : 0
 
-  const save = async () => {
-    if (saving.current || !preview || !calc?.complete) return
-    saving.current = true
-    try {
-      const negatives = calc.negatives
-      if (negatives.length && !(await confirm(`ยอดโอนติดลบ (${negatives.join(', ')})\nยืนยันบันทึกตามนี้?`))) return
-      if (changedCount && !(await confirm(`มี ${changedCount} บัญชีที่ยอดเดิมจะถูกเปลี่ยน (ไฮไลต์ไว้) — ยืนยัน?`))) return
-      const balances = Object.fromEntries(preview.rows.map((r) => [r.account_id, rowValue(r)]))
-      const res = await run(
-        (s) => confirmAllocation(s, period, inputs, balances, negatives.length > 0),
-        (r) => `บันทึกยอด ${monthLabel(period)} แล้ว`
-          + (r.propagated.length ? ` · อัปเดตยอดอัตโนมัติเดือนถัดไป ${r.propagated.length} ช่อง` : ''),
-      )
-      if (res !== undefined) goBalances()
-    } finally {
-      saving.current = false
-    }
-  }
-
-  const remove = async () => {
+  // One save/remove at a time. The guard is released only when the user cancels or the write
+  // fails: after a successful write the page is leaving (navigate runs in a transition, so the
+  // wizard stays mounted for a moment) and a second click must not start a second save.
+  const [leaving, setLeaving] = useState(false)
+  const guardedAction = async (action: () => Promise<boolean>) => {
     if (saving.current) return
     saving.current = true
+    let done = false
     try {
-      const ok = await confirm(
-        `ลบการจัดสรรเงินเดือนของ ${monthLabel(period)}?\nยอดเงินทุกช่องยังอยู่ครบ (ช่องที่ระบบเติมจะกลายเป็น “กรอกเอง”)`)
-      if (!ok) return
-      const done = await run((s) => {
-        const r = deleteAllocation(s, period)
-        return { changes: r.changes, result: true }
-      }, 'ลบการจัดสรรแล้ว')
-      if (done) goBalances()
+      done = await action()
     } finally {
-      saving.current = false
+      if (done) setLeaving(true)
+      else saving.current = false
     }
+    if (done) goBalances()
   }
+
+  const save = () => guardedAction(async () => {
+    if (!preview || !calc?.complete) return false
+    const negatives = calc.negatives
+    const balances = Object.fromEntries(preview.rows.map((r) => [r.account_id, rowValue(r)]))
+    if (negatives.length && !(await confirm(`ยอดโอนติดลบ (${negatives.join(', ')})\nยืนยันบันทึกตามนี้?`))) return false
+    if (changedCount && !(await confirm(`มี ${changedCount} บัญชีที่ยอดเดิมจะถูกเปลี่ยน (ไฮไลต์ไว้) — ยืนยัน?`))) return false
+    const res = await run(
+      (s) => confirmAllocation(s, period, inputs, balances, negatives.length > 0),
+      (r) => `บันทึกยอด ${monthLabel(period)} แล้ว`
+        + (r.propagated.length ? ` · อัปเดตยอดอัตโนมัติเดือนถัดไป ${r.propagated.length} ช่อง` : ''),
+    )
+    return res !== undefined
+  })
+
+  const remove = () => guardedAction(async () => {
+    const ok = await confirm(
+      `ลบการจัดสรรเงินเดือนของ ${monthLabel(period)}?\nยอดเงินทุกช่องยังอยู่ครบ (ช่องที่ระบบเติมจะกลายเป็น “กรอกเอง”)`)
+    if (!ok) return false
+    const done = await run((s) => {
+      const r = deleteAllocation(s, period)
+      return { changes: r.changes, result: true }
+    }, 'ลบการจัดสรรแล้ว')
+    return !!done
+  })
 
   const problems = pv.error ? [pv.error] : calc?.problems ?? []
   const groups = new Map(state.groups.map((g) => [g.code, g]))
@@ -210,7 +216,7 @@ function Wizard({ period, state }: { period: string; state: FinanceState }) {
           <Problems items={problems} />
           <Button className="mt-4 w-full" disabled={!complete} onClick={() => setStep(2)}>ถัดไป</Button>
           {preview?.confirmed && (
-            <Button variant="ghost" className="mt-2 w-full text-red-700" disabled={pending}
+            <Button variant="ghost" className="mt-2 w-full text-red-700" disabled={pending || leaving}
               title="ลบการจัดสรรของเดือนนี้ (ยอดเงินยังอยู่ครบ)" onClick={() => void remove()}>
               ลบการจัดสรร
             </Button>
@@ -301,7 +307,7 @@ function Wizard({ period, state }: { period: string; state: FinanceState }) {
               )
             })}
           </div>
-          <Button className="mt-4 w-full" pending={pending} onClick={() => void save()}>
+          <Button className="mt-4 w-full" pending={pending} disabled={leaving} onClick={() => void save()}>
             โอนเสร็จแล้ว — บันทึกยอด
           </Button>
           <BackLink onClick={() => setStep(2)}>‹ กลับไปดูรายการโอน</BackLink>
