@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { min-height: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+input, select, textarea { font-size: 16px; } /* avoid zoom on focus */
