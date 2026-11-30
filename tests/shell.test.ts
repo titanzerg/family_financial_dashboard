@@ -1,0 +1,209 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { exportJson } from '../src/core/backup'
+import { emptyState } from '../src/core/draft'
+import type { ChangeSet, FinanceState } from '../src/core/types'
+import { createLegacyApi } from '../src/legacy/api'
+import { startApp } from '../src/legacy/app.js'
+import { LEGACY_MARKUP } from '../src/legacy/markup'
+import { createDownloads, startShell, type ShellAuth, type ShellDeps } from '../src/shell'
+import { Mem } from './helpers'
+
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+function fakeAuth(session: { user: { email: string } } | null) {
+  return {
+    getSession: vi.fn(async () => ({ data: { session }, error: null })),
+    signInWithPassword: vi.fn(async () => ({ error: null })),
+    signInWithOAuth: vi.fn(async () => ({ error: null })),
+    signOut: vi.fn(async () => ({ error: null })),
+    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe() {} } } })),
+  }
+}
+
+const member = { user: { email: 'wife@example.com' } }
+
+function deps(over: Partial<ShellDeps> & { auth: ReturnType<typeof fakeAuth> }): ShellDeps {
+  return {
+    isMember: vi.fn(async () => true),
+    startApp: vi.fn(),
+    devLogin: null,
+    reload: vi.fn(),
+    ...over,
+    auth: over.auth as unknown as ShellAuth,
+  }
+}
+
+let root: HTMLElement
+beforeEach(() => {
+  document.body.innerHTML = ''
+  root = document.createElement('div')
+  document.body.appendChild(root)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('startShell', () => {
+  it('no session shows the Google button and clicking it calls signInWithOAuth with redirectTo location.origin', async () => {
+    const auth = fakeAuth(null)
+    const d = deps({ auth })
+    await startShell(root, d)
+    expect(root.textContent).toContain('สรุปสินทรัพย์ครอบครัว')
+    expect(root.textContent).toContain('เข้าสู่ระบบเพื่อดูข้อมูลการเงินของครอบครัว')
+    const btn = [...root.querySelectorAll('button')].find((b) => b.textContent === 'เข้าสู่ระบบด้วย Google')!
+    expect(btn).toBeTruthy()
+    btn.click()
+    await flush()
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: location.origin } })
+    expect(d.isMember).not.toHaveBeenCalled()
+    expect(d.startApp).not.toHaveBeenCalled()
+  })
+
+  it('non-member sees the no-access text, the email and a sign-out button; startApp is never called', async () => {
+    const auth = fakeAuth(member)
+    const d = deps({ auth, isMember: vi.fn(async () => false) })
+    await startShell(root, d)
+    expect(root.textContent).toContain('บัญชีนี้ไม่ได้รับอนุญาตให้เข้าถึงข้อมูล')
+    expect(root.textContent).toContain('wife@example.com')
+    const out = [...root.querySelectorAll('button')].find((b) => b.textContent === 'ออกจากระบบ')!
+    expect(out).toBeTruthy()
+    out.click()
+    await flush()
+    expect(auth.signOut).toHaveBeenCalled()
+    expect(d.startApp).not.toHaveBeenCalled()
+  })
+
+  it('member: startApp is called once with an api function and the original markup', async () => {
+    const auth = fakeAuth(member)
+    const d = deps({ auth })
+    await startShell(root, d)
+    expect(d.startApp).toHaveBeenCalledTimes(1)
+    const [api, helpers] = (d.startApp as ReturnType<typeof vi.fn>).mock.calls[0]
+    expect(typeof api).toBe('function')
+    expect(typeof helpers.signOut).toBe('function')
+    expect(typeof helpers.download.monthlyCsv).toBe('function')
+    expect(typeof helpers.download.balancesCsv).toBe('function')
+    expect(typeof helpers.download.backupJson).toBe('function')
+    const html = root.innerHTML
+    for (const tab of ['ตารางรายเดือน', 'แดชบอร์ด', 'จัดการบัญชี', 'สำรอง / ส่งออก', 'ออกจากระบบ']) expect(html).toContain(tab)
+    expect(html).not.toContain('ประวัติการแก้ไข')
+    expect(html).not.toContain('/api/export/')
+    expect(root.textContent).toContain('wife@example.com')
+  })
+
+  it('membership query error shows โหลดข้อมูลไม่สำเร็จ with a retry that re-checks', async () => {
+    const auth = fakeAuth(member)
+    const isMember = vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(true)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const d = deps({ auth, isMember })
+    await startShell(root, d)
+    expect(root.textContent).toContain('โหลดข้อมูลไม่สำเร็จ')
+    expect(d.startApp).not.toHaveBeenCalled()
+    const retry = [...root.querySelectorAll('button')].find((b) => b.textContent === 'ลองอีกครั้ง')!
+    retry.click()
+    await vi.waitFor(() => expect(d.startApp).toHaveBeenCalledTimes(1))
+    expect(isMember).toHaveBeenCalledTimes(2)
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('signing out elsewhere reloads the page', async () => {
+    const auth = fakeAuth(member)
+    const d = deps({ auth })
+    await startShell(root, d)
+    const cb = (auth.onAuthStateChange.mock.calls[0] as unknown as [(e: string, s: unknown) => void])[0]
+    cb('TOKEN_REFRESHED', member)
+    expect(d.reload).not.toHaveBeenCalled()
+    cb('SIGNED_OUT', null)
+    expect(d.reload).toHaveBeenCalled()
+  })
+})
+
+describe('createDownloads', () => {
+  it('fetches fresh state and names files with the local date', async () => {
+    const save = vi.fn()
+    const load = vi.fn(async () => emptyState())
+    const dl = createDownloads(load, save, () => new Date(2026, 0, 5, 23, 59))
+    await dl.monthlyCsv()
+    await dl.balancesCsv()
+    await dl.backupJson()
+    expect(load).toHaveBeenCalledTimes(3)
+    expect(save.mock.calls.map((c) => c[0])).toEqual([
+      'monthly-summary-2026-01-05.csv', 'balances-2026-01-05.csv', 'finance-backup-2026-01-05.json',
+    ])
+    expect(save.mock.calls[0][1].startsWith('﻿')).toBe(true)
+    expect(JSON.parse(save.mock.calls[2][1]).format).toBe('family-finance-dashboard/backup')
+  })
+
+  it('a failed load becomes an Error with Thai text', async () => {
+    const dl = createDownloads(async () => { throw new Error('Failed to fetch') }, vi.fn())
+    await expect(dl.backupJson()).rejects.toThrow(/อินเทอร์เน็ต|ไม่สำเร็จ/)
+  })
+})
+
+describe('legacy app.js data tab', () => {
+  it('restore flow downloads the current backup before calling POST /api/restore', async () => {
+    const mem = new Mem(emptyState())
+    const real = createLegacyApi({
+      loadState: async () => structuredClone(mem.state),
+      applyChangesRemote: async (c: ChangeSet) => mem.apply(structuredClone(c)),
+      replaceAllRemote: async (s: FinanceState) => { mem.state = structuredClone(s) },
+    })
+    const { id } = (await real('POST', '/api/accounts', { name: 'เงินเดือน', group_code: 'A' })) as { id: string }
+    await real('POST', '/api/periods', { period: '2026-10', carry_groups: [] })
+    await real('PUT', '/api/balances', { account_id: id, period: '2026-10', amount: '1000' })
+    const backup = exportJson(mem.state)
+
+    const order: string[] = []
+    let loads = 0 // GET /api/state answers whose render has run
+    const api = vi.fn((m: string, u: string, b?: unknown) => {
+      if (m !== 'GET') order.push(`${m} ${u}`)
+      const r = real(m, u, b)
+      if (m === 'GET') void r.then(() => setTimeout(() => loads++, 0))
+      return r
+    })
+    const helpers = {
+      signOut: vi.fn(),
+      download: {
+        monthlyCsv: vi.fn(async () => {}),
+        balancesCsv: vi.fn(async () => {}),
+        backupJson: vi.fn(async () => {
+          order.push('backupJson:start')
+          await flush()
+          order.push('backupJson:done')
+        }),
+      },
+    }
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    document.body.innerHTML = LEGACY_MARKUP
+    // jsdom has no named form controls (form.period); browsers do and app.js uses them
+    for (const f of document.forms)
+      for (const c of [...f.elements] as HTMLInputElement[])
+        if (c.name && !(c.name in f)) Object.defineProperty(f, c.name, { get: () => f.elements.namedItem(c.name) })
+    startApp(api, helpers)
+    await vi.waitFor(() => expect(document.querySelector('table.grid')).not.toBeNull())
+
+    const input = document.querySelector<HTMLInputElement>('#restore-file')!
+    const file = { name: 'old.json', text: async () => JSON.stringify(backup) }
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await vi.waitFor(() => expect(order).toContain('POST /api/restore'))
+
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(order).toEqual(['backupJson:start', 'backupJson:done', 'POST /api/restore'])
+    await vi.waitFor(() => expect(document.querySelector('#toast')!.textContent).toBe('กู้คืนข้อมูลเรียบร้อย'))
+    await vi.waitFor(() => expect(loads).toBe(2)) // reloaded after the restore
+
+    // the export buttons call the helpers, and the sign-out link calls signOut
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('#tab-data button')]
+    buttons.find((b) => b.textContent === 'ตารางรายเดือน (CSV เปิดใน Excel)')!.click()
+    buttons.find((b) => b.textContent === 'ยอดทั้งหมดแบบรายการ (CSV)')!.click()
+    buttons.find((b) => b.textContent === 'ไฟล์สำรองข้อมูลครบชุด (JSON)')!.click()
+    buttons.find((b) => b.textContent === 'ดาวน์โหลดไฟล์สำรอง (JSON)')!.click()
+    expect(helpers.download.monthlyCsv).toHaveBeenCalledTimes(1)
+    expect(helpers.download.balancesCsv).toHaveBeenCalledTimes(1)
+    expect(helpers.download.backupJson).toHaveBeenCalledTimes(3)
+    document.querySelector<HTMLAnchorElement>('#sign-out')!.click()
+    expect(helpers.signOut).toHaveBeenCalledTimes(1)
+  })
+})
