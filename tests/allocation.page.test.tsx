@@ -239,3 +239,21 @@ test('Review Focus #5: a double click on ลบการจัดสรร delet
   expect(api.applyChangesRemote).toHaveBeenCalledTimes(1)
   expect(screen.queryByText('เดือนนี้ยังไม่มีการจัดสรรเงินเดือน')).toBeNull()
 })
+
+test('step 3: invalid typed text shows the parse error before any confirm', async () => {
+  set(save, '2026-11', '120000') // a saved value, so the bad text would count as a changed row
+  const { user, api } = page()
+  await toStep3(user)
+  const s = screen.getByLabelText('เงินเก็บ')
+  await user.clear(s)
+  await user.type(s, 'abc')
+  await user.click(screen.getByRole('button', { name: 'โอนเสร็จแล้ว — บันทึกยอด' }))
+  expect(await screen.findByText("เงินเก็บ: ยอดเงินต้องเป็นตัวเลข: 'abc'")).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(api.applyChangesRemote).not.toHaveBeenCalled()
+  // fixing the text lets the save go ahead
+  await user.clear(s)
+  await user.type(s, '120000')
+  await user.click(screen.getByRole('button', { name: 'โอนเสร็จแล้ว — บันทึกยอด' }))
+  await waitFor(() => expect(loc()).toBe('/balances?m=2026-11'))
+})

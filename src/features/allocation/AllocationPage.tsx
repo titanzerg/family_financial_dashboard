@@ -4,6 +4,7 @@ import { useFinance } from '../../api/FinanceContext'
 import { Button } from '../../components/Button'
 import { CenteredMessage } from '../../components/CenteredMessage'
 import { useConfirm } from '../../components/ConfirmDialog'
+import { useToast } from '../../components/Toast'
 import { confirmAllocation, deleteAllocation, previewAllocation, type PreviewRow } from '../../core/allocation'
 import { ALLOC_INPUTS, ROLES } from '../../core/constants'
 import { ValidationError } from '../../core/errors'
@@ -80,6 +81,7 @@ function isChanged(text: string, orig: number | null): boolean {
 function Wizard({ period, state }: { period: string; state: FinanceState }) {
   const { run, pending } = useFinance()
   const confirm = useConfirm()
+  const toast = useToast()
   const navigate = useNavigate()
   const saving = useRef(false)
   const [step, setStep] = useState<1 | 2 | 3>(1)
@@ -154,6 +156,15 @@ function Wizard({ period, state }: { period: string; state: FinanceState }) {
     if (!preview || !calc?.complete) return false
     const negatives = calc.negatives
     const balances = Object.fromEntries(preview.rows.map((r) => [r.account_id, rowValue(r)]))
+    // invalid text first: otherwise it counts as a changed row and is only reported after the confirms
+    for (const r of preview.rows) {
+      try {
+        parseAmount(rowValue(r))
+      } catch (e) {
+        toast.show(`${r.account_name}: ${e instanceof ValidationError ? e.message : String(e)}`, true)
+        return false
+      }
+    }
     if (negatives.length && !(await confirm(`ยอดโอนติดลบ (${negatives.join(', ')})\nยืนยันบันทึกตามนี้?`))) return false
     if (changedCount && !(await confirm(`มี ${changedCount} บัญชีที่ยอดเดิมจะถูกเปลี่ยน (ไฮไลต์ไว้) — ยืนยัน?`))) return false
     const res = await run(
