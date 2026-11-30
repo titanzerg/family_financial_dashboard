@@ -11,6 +11,7 @@ import { CenteredMessage } from './components/CenteredMessage'
 import Layout from './components/Layout'
 import BalancesPage from './features/balances/BalancesPage'
 import MorePage from './features/more/MorePage'
+import AllocationPage from './features/allocation/AllocationPage'
 import { t } from './strings'
 
 const queryClient = new QueryClient({
@@ -44,7 +45,7 @@ export default function App() {
                 <Route path="/" element={<Navigate to="/balances" replace />} />
                 <Route path="/balances" element={guard(<BalancesPage />)} />
                 <Route path="/dashboard" element={guard(<Wip />)} />
-                <Route path="/alloc/:period?" element={guard(<Wip />)} />
+                <Route path="/alloc/:period?" element={guard(<AllocationPage />)} />
                 <Route path="/more" element={guard(<MorePage />)} />
                 <Route path="/more/accounts" element={guard(<Wip />)} />
                 <Route path="/more/backup" element={guard(<Wip />)} />
