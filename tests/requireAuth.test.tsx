@@ -24,7 +24,7 @@ test('signed-in user not in allowed_emails sees the no-access screen with a sign
   const user = userEvent.setup()
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <RequireAuth>
             <div>secret</div>
