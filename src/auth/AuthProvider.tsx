@@ -41,10 +41,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s)
       setLoading(false)
     }
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session && (await devAutoLogin())) return // onAuthStateChange applies the new session
-      apply(data.session)
-    })
+    supabase.auth.getSession()
+      .then(async ({ data }) => {
+        if (!data.session && (await devAutoLogin())) return // onAuthStateChange applies the new session
+        apply(data.session)
+      })
+      .catch((e: unknown) => {
+        // never stay on the loading screen: treat as signed out (the login page lets them retry)
+        console.warn('getSession failed:', e)
+        apply(null)
+      })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       // defer to avoid calling supabase inside the auth callback
       setTimeout(() => apply(s), 0)

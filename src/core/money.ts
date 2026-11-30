@@ -1,7 +1,8 @@
+import { MAX_SATANG as MAX } from './constants'
 import { ValidationError } from './errors'
 
 const NOT_NUMBER = 'ยอดเงินต้องเป็นตัวเลข'
-const MAX_SATANG = 10n ** 15n
+const MAX_SATANG = BigInt(MAX)
 const NF = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function pyRepr(v: string): string {

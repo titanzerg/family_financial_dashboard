@@ -123,7 +123,7 @@ export function updateAccount(
   }
   if ('role' in changes) {
     const role = changes.role || null
-    if (role !== null && !(role in ROLES)) throw new ValidationError('บทบาทบัญชีไม่ถูกต้อง')
+    if (role !== null && !Object.prototype.hasOwnProperty.call(ROLES, role)) throw new ValidationError('บทบาทบัญชีไม่ถูกต้อง')
     nw.role = role as Role | null
   }
   const diff = Object.entries(nw).filter(([k, v]) => acc[k as keyof Account] !== v)

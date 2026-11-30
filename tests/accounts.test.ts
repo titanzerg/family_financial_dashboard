@@ -89,6 +89,8 @@ describe('accounts', () => {
   })
   it('invalid role', () => {
     expect(() => upd(a, { role: 'XX' as never })).toThrow('บทบาทบัญชีไม่ถูกต้อง')
+    expect(() => upd(a, { role: 'toString' as never })).toThrow('บทบาทบัญชีไม่ถูกต้อง')
+    expect(() => upd(a, { role: '__proto__' as never })).toThrow('บทบาทบัญชีไม่ถูกต้อง')
   })
 })
 

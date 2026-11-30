@@ -89,6 +89,19 @@ describe('json backup', () => {
     expect(() => restoreJson(d5, NOW)).toThrow(ValidationError)
   })
 
+  it('rejects an allocation whose calc lacks inputs_satang or transfers', () => {
+    set(a, '2026-01', '100')
+    const data = JSON.parse(JSON.stringify(exportJson(mem.state, NOW)))
+    const calc = { inputs_satang: { salary: 1, a2: 0, a3: 0, keep: 0 }, transfers: { A1: 1 } }
+    data.allocations = [{ period: '2026-01', inputs: {}, calc, confirmed_at: NOW, updated_at: NOW }]
+    expect(restoreJson(data, NOW).allocations).toHaveLength(1)
+    for (const bad of [{ transfers: {} }, { inputs_satang: {} }, { inputs_satang: 1, transfers: {} },
+      { inputs_satang: {}, transfers: [] }]) {
+      data.allocations[0].calc = bad
+      expect(() => restoreJson(data, NOW)).toThrow('ไฟล์สำรองข้อมูลไม่สมบูรณ์: ข้อมูลการจัดสรรไม่ถูกต้อง')
+    }
+  })
+
   it('restores v1 and v2 backups', () => {
     const base = {
       format: 'family-finance-dashboard/backup',

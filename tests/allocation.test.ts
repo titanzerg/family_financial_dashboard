@@ -99,6 +99,7 @@ describe('allocation formulas', () => {
 
   it('rejects unknown and malformed inputs', () => {
     expect(() => compute('2026-11', { salary: '1', bogus: '2' } as never)).toThrow('ไม่รู้จักข้อมูล: bogus')
+    expect(() => compute('2026-11', { toString: '1' } as never)).toThrow('ไม่รู้จักข้อมูล: toString')
     expect(() => compute('2026-11', 'x' as never)).toThrow('ข้อมูลการจัดสรรไม่ถูกต้อง')
     expect(compute('2026-11', null as never).complete).toBe(false)
   })

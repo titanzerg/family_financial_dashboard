@@ -46,7 +46,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 function parseAllocInputs(inputs: unknown): AllocInputsSatang {
   if (inputs === null || inputs === undefined) inputs = {}
   if (!isPlainObject(inputs)) throw new ValidationError('ข้อมูลการจัดสรรไม่ถูกต้อง')
-  const unknown = Object.keys(inputs).filter((k) => !(k in ALLOC_INPUTS)).sort()
+  const unknown = Object.keys(inputs).filter((k) => !Object.prototype.hasOwnProperty.call(ALLOC_INPUTS, k)).sort()
   if (unknown.length) throw new ValidationError(`ไม่รู้จักข้อมูล: ${unknown.join(', ')}`)
   return {
     salary: parseAmount(inputs.salary),

@@ -7,5 +7,6 @@ export function downloadText(filename: string, text: string, mime: string): void
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  // some browsers start reading the blob after click() returns; keep it alive for a while
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

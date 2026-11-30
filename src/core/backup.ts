@@ -1,4 +1,4 @@
-import { ROLES, SCHEMA_VERSION, SOURCES, TRANSFER_ORDER } from './constants'
+import { MAX_SATANG, ROLES, SCHEMA_VERSION, SOURCES, TRANSFER_ORDER } from './constants'
 import { Draft } from './draft'
 import { ValidationError } from './errors'
 import { formatAmount } from './money'
@@ -223,7 +223,7 @@ export function restoreJson(data: unknown, now: string = new Date().toISOString(
         throw new ValidationError('ยอดเงินอ้างอิงบัญชีหรือเดือนที่ไม่มีอยู่')
       }
       const amount = req(b, 'amount_satang')
-      if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || Math.abs(amount) > 10 ** 15) {
+      if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || Math.abs(amount) > MAX_SATANG) {
         throw new ValidationError('ยอดเงินในไฟล์สำรองไม่ถูกต้อง')
       }
       let source: Source
@@ -260,6 +260,8 @@ export function restoreJson(data: unknown, now: string = new Date().toISOString(
         aseen.add(period)
         const inputs = parseJsonObject(ver === 3 ? req(m, 'inputs_json') : req(m, 'inputs'))
         const calc = parseJsonObject(ver === 3 ? req(m, 'calc_json') : req(m, 'calc'))
+        // the summary, exports and sheet read these two; anything deeper is the app's own data
+        if (!isObj(calc.inputs_satang) || !isObj(calc.transfers)) throw new Incomplete('ข้อมูลการจัดสรรไม่ถูกต้อง')
         allocations.push({
           period,
           inputs: inputs as unknown as Allocation['inputs'],
