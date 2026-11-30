@@ -251,11 +251,11 @@ test('add month: defaults to the month after the last, carries group C and opens
   expect(bal(mem.state, b, '2027-01')).toBeUndefined()
 })
 
-test('BalancesPage shows MonthView on mobile and the table placeholder on desktop', async () => {
+test('BalancesPage shows the month table on desktop', async () => {
   const { state } = fixture()
   desktop.value = true
   renderWithFinance(<BalancesPage />, state, { route: '/balances?m=2026-12' })
-  expect(await screen.findByTestId('month-table-placeholder')).toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: /รวมสินทรัพย์/ })).toBeInTheDocument()
   expect(screen.queryByTestId('month-total')).toBeNull()
 })
 

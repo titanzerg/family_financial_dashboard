@@ -5,11 +5,10 @@ import { CenteredMessage } from '../../components/CenteredMessage'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { MoneyInput } from '../../components/MoneyInput'
 import { useToast } from '../../components/Toast'
-import { carryForward, deletePeriod, editWarnings, setBalance, setBalanceNote } from '../../core/balances'
+import { carryForward, deletePeriod, setBalanceNote } from '../../core/balances'
 import { ROLES } from '../../core/constants'
 import { Draft } from '../../core/draft'
-import { ValidationError } from '../../core/errors'
-import { formatTHB, parseAmount, signedTHB } from '../../core/money'
+import { formatTHB, signedTHB } from '../../core/money'
 import { currentPeriod, monthLabel, nextMonth, parsePeriod, prevMonth } from '../../core/period'
 import { cellStatus, compute, type CellStatus } from '../../core/summary'
 import type { Account, Balance, FinanceState } from '../../core/types'
@@ -17,6 +16,7 @@ import { t } from '../../strings'
 import AddMonthForm from './AddMonthForm'
 import NoteDialog from './NoteDialog'
 import { groupColor, groupLabel } from './groupColor'
+import { useBalanceEdit } from './useBalanceEdit'
 
 function validPeriod(v: string | null): string | null {
   if (!v) return null
@@ -54,6 +54,7 @@ export default function MonthView() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [noteFor, setNoteFor] = useState<{ account: Account; entry: Balance } | null>(null)
+  const { commit } = useBalanceEdit()
 
   const info = useMemo(() => (state ? compute(state) : null), [state])
   const draft = useMemo(() => (state ? new Draft(state, '') : null), [state])
@@ -74,29 +75,6 @@ export default function MonthView() {
   const byKey = new Map(state.balances.map((b) => [`${b.account_id}@${b.period}`, b]))
   const groups = draft.groups()
   const accounts = draft.accounts()
-
-  /** Commit rules from app.js focusout (setupTableEvents). Returns false to keep the typed text. */
-  const commit = async (a: Account, text: string, cur: Balance | undefined): Promise<boolean> => {
-    let satang: number | null
-    try {
-      satang = parseAmount(text)
-    } catch (e) {
-      toast.show(e instanceof ValidationError ? e.message : String(e), true)
-      return false
-    }
-    const old = cur ? cur.amount_satang : null
-    const isAuto = cur !== undefined && cur.source !== 'manual'
-    // retyping the same number on an automatic cell confirms it (becomes manual)
-    if (satang === old && !isAuto) return true
-    if (satang === null && old !== null && !(await confirm('ล้างยอดของช่องนี้ (กลับเป็น “ยังไม่บันทึก”)?'))) return true
-    const w = editWarnings(state, a.id, m)
-    if (w.length && !(await confirm(`การแก้ไขนี้มีผลกับค่าอื่น:\n${w.join('\n')}\n\nบันทึกต่อ?`))) return true
-    const saved = await run((s) => setBalance(s, a.id, m, text, null, true),
-      (r) => 'บันทึกแล้ว' + (r.propagated.length
-        ? ` · อัปเดตยอดอัตโนมัติ ${r.propagated.map((x) => monthLabel(x.period)).join(', ')} แล้ว` : ''))
-    // a failed save keeps the typed text in the field so the user can retry
-    return saved !== undefined
-  }
 
   const openNote = (account: Account, entry: Balance | undefined) => {
     if (!entry) return toast.show('กรอกยอดก่อน แล้วจึงใส่หมายเหตุได้', true)
@@ -198,7 +176,7 @@ export default function MonthView() {
                           aria-label={`${a.name} ${m}`}
                           value={e ? e.amount_satang : null}
                           placeholder={PLACEHOLDER[st]}
-                          onCommit={(text) => commit(a, text, e)}
+                          onCommit={(text) => commit(a.id, m, text, e)}
                           className={`min-h-11 w-36 rounded-xl border px-2 text-right tabular-nums ${INPUT_STYLE[st]} ${e && e.amount_satang < 0 ? 'text-red-600' : ''}`}
                         />
                         <span className="w-4 text-center text-sky-700">
