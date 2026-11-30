@@ -7,14 +7,13 @@ import LoginPage from './auth/LoginPage'
 import { FinanceProvider } from './api/FinanceContext'
 import { ToastProvider } from './components/Toast'
 import { ConfirmProvider } from './components/ConfirmDialog'
-import { CenteredMessage } from './components/CenteredMessage'
 import Layout from './components/Layout'
 import BalancesPage from './features/balances/BalancesPage'
 import MorePage from './features/more/MorePage'
 import AccountsPage from './features/more/AccountsPage'
 import AllocationPage from './features/allocation/AllocationPage'
 import DashboardPage from './features/dashboard/DashboardPage'
-import { t } from './strings'
+import BackupPage from './features/more/BackupPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,9 +31,6 @@ const guard = (el: ReactNode) => (
   </RequireAuth>
 )
 
-/** Screens built in later tasks. */
-const Wip = () => <CenteredMessage>{t.wip}</CenteredMessage>
-
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -50,7 +46,7 @@ export default function App() {
                 <Route path="/alloc/:period?" element={guard(<AllocationPage />)} />
                 <Route path="/more" element={guard(<MorePage />)} />
                 <Route path="/more/accounts" element={guard(<AccountsPage />)} />
-                <Route path="/more/backup" element={guard(<Wip />)} />
+                <Route path="/more/backup" element={guard(<BackupPage />)} />
                 <Route path="*" element={<Navigate to="/balances" replace />} />
               </Routes>
             </ConfirmProvider>
