@@ -6,6 +6,11 @@ import { RequireAuth } from './auth/RequireAuth'
 import LoginPage from './auth/LoginPage'
 import { FinanceProvider } from './api/FinanceContext'
 import { ToastProvider } from './components/Toast'
+import { ConfirmProvider } from './components/ConfirmDialog'
+import { CenteredMessage } from './components/CenteredMessage'
+import Layout from './components/Layout'
+import BalancesPage from './features/balances/BalancesPage'
+import MorePage from './features/more/MorePage'
 import { t } from './strings'
 
 const queryClient = new QueryClient({
@@ -18,9 +23,14 @@ const queryClient = new QueryClient({
 // FinanceProvider sits inside RequireAuth so it only fetches for allowed users.
 const guard = (el: ReactNode) => (
   <RequireAuth>
-    <FinanceProvider>{el}</FinanceProvider>
+    <FinanceProvider>
+      <Layout>{el}</Layout>
+    </FinanceProvider>
   </RequireAuth>
 )
+
+/** Screens built in later tasks. */
+const Wip = () => <CenteredMessage>{t.wip}</CenteredMessage>
 
 export default function App() {
   return (
@@ -28,11 +38,19 @@ export default function App() {
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <ToastProvider>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/" element={guard(<div>{t.appName}</div>)} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <ConfirmProvider>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/" element={<Navigate to="/balances" replace />} />
+                <Route path="/balances" element={guard(<BalancesPage />)} />
+                <Route path="/dashboard" element={guard(<Wip />)} />
+                <Route path="/alloc/:period?" element={guard(<Wip />)} />
+                <Route path="/more" element={guard(<MorePage />)} />
+                <Route path="/more/accounts" element={guard(<Wip />)} />
+                <Route path="/more/backup" element={guard(<Wip />)} />
+                <Route path="*" element={<Navigate to="/balances" replace />} />
+              </Routes>
+            </ConfirmProvider>
           </ToastProvider>
         </AuthProvider>
       </BrowserRouter>

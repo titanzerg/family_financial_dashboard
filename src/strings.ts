@@ -3,6 +3,7 @@ export const t = {
   actions: {
     save: 'บันทึก',
     cancel: 'ยกเลิก',
+    ok: 'ตกลง',
     signOut: 'ออกจากระบบ',
     retry: 'ลองใหม่',
   },
@@ -12,6 +13,13 @@ export const t = {
     saveFailed: 'บันทึกไม่สำเร็จ',
     offline: 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต — ต้องออนไลน์เพื่อโหลดและบันทึกข้อมูล',
   },
+  nav: {
+    balances: 'ยอด',
+    dashboard: 'แดชบอร์ด',
+    alloc: 'จัดสรร',
+    more: 'เพิ่มเติม',
+  },
+  wip: 'กำลังจัดทำ',
   auth: {
     signInGoogle: 'เข้าสู่ระบบด้วย Google',
     notAllowed: 'บัญชีนี้ไม่ได้รับอนุญาตให้เข้าถึงข้อมูล',
