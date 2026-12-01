@@ -100,7 +100,7 @@
 mkdir -p data/migration
 ```
 
-1. รันแอปเดิมครั้งสุดท้าย `python3 server.py` แล้วดาวน์โหลด http://127.0.0.1:8765/api/export/backup.json บันทึกเป็น `data/migration/old.json`
+1. รันแอปเดิมครั้งสุดท้าย `python3 server.py` (แอป Python ถูกลบออกจาก repo แล้ว ดึงกลับได้จาก git history ก่อน commit ที่ลบ) แล้วดาวน์โหลด http://127.0.0.1:8765/api/export/backup.json บันทึกเป็น `data/migration/old.json`
 2. เก็บสำเนาไฟล์นั้นกับ `data/finance.sqlite` ไว้นอก repo ด้วย เช่น Google Drive — **ห้าม commit** (เป็นข้อมูลการเงินจริง)
 3. ในแอปใหม่ไปที่แท็บ **สำรอง / ส่งออก → กู้คืนจากไฟล์สำรอง (JSON)** เลือก `old.json` แล้วกด **ตกลง** (เบราว์เซอร์จะดาวน์โหลดข้อมูลปัจจุบันเก็บไว้ก่อน)
 4. ดาวน์โหลดไฟล์สำรองใหม่จากหน้าเดียวกัน บันทึกเป็น `data/migration/new.json` แล้วเทียบ:
@@ -190,7 +190,7 @@ docker exec -i supabase_db_family_financial_dashboard psql -U postgres < supabas
 ```
 src/core/          การคำนวณและตรวจข้อมูลทั้งหมด (pure TypeScript มี unit test) — ยอด, จัดสรร, สรุป, CSV/JSON
 src/api/           โหลดข้อมูลและเรียก RPC (apply_changes, replace_all) — 1 การกระทำ = 1 transaction
-src/legacy/        หน้าจอเดิม (app.js, style.css, markup จาก static/) + api.ts ที่แปลง api() เดิมไปเรียก core/Supabase
+src/legacy/        หน้าจอเดิม (app.js, style.css, markup จากแอป Python เดิม) + api.ts ที่แปลง api() เดิมไปเรียก core/Supabase
 src/shell.ts       หน้าเข้าสู่ระบบ, ตรวจสิทธิ์ (allowed_emails), เริ่มหน้าจอเดิม
 supabase/schema.sql  ตาราง, RLS, ฟังก์ชัน (ทั้งหมดในไฟล์เดียว)
 scripts/           Google Sheet backup, ย้ายข้อมูลและเทียบไฟล์สำรอง

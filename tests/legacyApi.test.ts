@@ -52,7 +52,7 @@ beforeEach(() => {
 
 const ANY = expect.anything()
 
-/** The AllocBase setup (tests/test_core.py) through the adapter. Returns ids in creation order. */
+/** The AllocBase setup (the removed Python tests/test_core.py) through the adapter. Returns ids in creation order. */
 async function buildAllocBase(): Promise<string[]> {
   const ids: string[] = []
   for (const [name, g] of [['กสิกร พี่สัก เงินเดือน', 'A'], ['กรุงเทพ พี่สัก', 'A'], ['กสิกร พี่สัก ไว้ใช้', 'A'],
